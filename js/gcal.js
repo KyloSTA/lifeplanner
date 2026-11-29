@@ -2,6 +2,7 @@
 // La connexion se fait directement depuis le navigateur : aucun serveur tiers.
 
 import { db } from './db.js';
+import { APP } from './config.js';
 import { iso, parseISO, addDays } from './util.js';
 
 const API = 'https://www.googleapis.com/calendar/v3';
@@ -24,7 +25,7 @@ try { refresh = localStorage.getItem(REFRESH_KEY); } catch { refresh = null; }
 
 const valid = () => !!(tok && tok.exp > Date.now() + 30_000);
 /** Connecté : jeton encore valide, ou renouvelable sans fenêtre. */
-export const isConnected = () => valid() || !!refresh;
+export const isConnected = () => APP.demo || valid() || !!refresh; // démo : agenda fictif (cache rempli par demo.js)
 export const staysConnected = () => !!refresh;
 
 function keep(r) {
@@ -263,6 +264,7 @@ export const calApi = (path, opts) => api(path, opts);
 const byStart = (a, b) => (b.allDay - a.allDay) || a.start - b.start;
 
 export async function listEvents(from, to) {
+  if (APP.demo) return cachedEvents(from, to);
   const cals = await selectedCalendars();
   const out = [];
   await Promise.all(cals.map(async (cal) => {

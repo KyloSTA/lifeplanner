@@ -9,6 +9,7 @@
 // Les courriels des destinataires et les numéros de compte complets ne sont jamais enregistrés.
 
 import { db } from './db.js';
+import { APP } from './config.js';
 import * as U from './util.js';
 import * as gcal from './gcal.js';
 import { showUndo } from './tasks.js';
@@ -356,6 +357,7 @@ export function showTransactions(q, date) { txFilter = { q, cat: '' }; tab = 'tr
 export async function renderPage(ctx, arg) {
   const { view } = ctx;
   if (arg && ['apercu', 'budget', 'transactions', 'avenir', 'abos', 'achats', 'livre'].includes(arg)) tab = arg;
+  if (APP.demo && tab === 'livre') tab = 'apercu'; // démo : le livre d'or est privé
   const all = (await db.all('money')).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
   const budget = (await db.get('settings', 'budget')) || { cats: {}, savings: 0 };
   month ||= curMonth();
@@ -364,7 +366,7 @@ export async function renderPage(ctx, arg) {
   const shop = tab === 'achats' || tab === 'avenir' || tab === 'abos' || tab === 'livre';
   const weekly = (tab === 'apercu' && overView === 'semaine') || (tab === 'budget' && budgetView === 'semaine'); // la semaine a sa propre navigation // la liste d'achats et les paiements à venir ne dépendent pas des relevés
   // Sur cellulaire : icône + nom court sous l'icône (les 6 onglets tiennent sans défiler)
-  const tabsHTML = `<div class="seg fi-tabs" role="tablist">${[['apercu', '📊', 'Aperçu', 'Aperçu'], ['budget', '🎯', 'Budget', 'Budget'], ['transactions', '🧾', 'Transactions', 'Dépenses'], ['avenir', '📅', 'À venir', 'À venir'], ['abos', '🔁', 'Abonnements', 'Abos'], ['achats', '🛒', 'Achats', 'À acheter'], ['livre', '📖', 'Livre d’or', 'Livre']].map(([k, e, l, s]) => `<button role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" aria-label="${l}"><span class="fi-tab-ico">${e}</span> <span class="fi-tab-l">${l}</span><span class="fi-tab-s">${s}</span></button>`).join('')}</div>`;
+  const tabsHTML = `<div class="seg fi-tabs" role="tablist">${[['apercu', '📊', 'Aperçu', 'Aperçu'], ['budget', '🎯', 'Budget', 'Budget'], ['transactions', '🧾', 'Transactions', 'Dépenses'], ['avenir', '📅', 'À venir', 'À venir'], ['abos', '🔁', 'Abonnements', 'Abos'], ['achats', '🛒', 'Achats', 'À acheter'], ['livre', '📖', 'Livre d’or', 'Livre']].filter(([k]) => !(APP.demo && k === 'livre')).map(([k, e, l, s]) => `<button role="tab" data-tab="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}" aria-label="${l}"><span class="fi-tab-ico">${e}</span> <span class="fi-tab-l">${l}</span><span class="fi-tab-s">${s}</span></button>`).join('')}</div>`;
 
   view.innerHTML = `
     <header class="page-head">

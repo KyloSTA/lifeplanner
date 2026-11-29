@@ -3678,6 +3678,7 @@ async function usageApply(a) {
 const REPO = 'KyloSTA/lifeplanner';
 const LOG_KEY = 'changelog';
 async function loadChangelog(force = false) {
+  if (APP.demo) return { list: (await import('./demo.js')).changelog(), at: Date.now() }; // démo : historique fictif en anglais
   const cached = await db.get('cache', LOG_KEY).catch(() => null);
   if (!force && cached && Date.now() - cached.at < 3600_000) return { list: cached.list, at: cached.at };
   try {
@@ -3900,9 +3901,10 @@ onDbChange(({ store }) => {
   if (store === 'xp') refreshRail();
   if (store === 'tasks' && (route === 'today' || route === 'week') && !document.hasFocus()) router();
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-gcal.preload();
-game.init().catch(console.error).finally(async () => {
+// Démo publique : pas de service worker ni de compte Google ; données fictives créées avant le premier affichage
+if (!APP.demo && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!APP.demo) gcal.preload();
+(APP.demo ? import('./demo.js').then((m) => m.start({ toast, router })) : Promise.resolve()).then(() => game.init()).catch(console.error).finally(async () => {
   refreshRail();
   // Page d'ouverture choisie (suggestion « Ouvrir l'app directement sur… »)
   if (!location.hash || location.hash === '#' || location.hash === '#/') {
@@ -3919,14 +3921,14 @@ game.init().catch(console.error).finally(async () => {
   router();
   usage.start().catch(console.error);
   // Finances : rappel hebdomadaire (après la synchro, pour ne le créer qu'une fois) et import auto du dossier surveillé
-  sync.firstSync().then(() => { finance.checkReminder(); digest.start(); }).catch(console.error);
+  if (!APP.demo) sync.firstSync().then(() => { finance.checkReminder(); digest.start(); }).catch(console.error);
   // App couple : prénoms des deux et « qui utilise cet appareil » au premier lancement
   if (couple.ON) couple.setup(modal, { onDone: () => router() }).catch(console.error);
   if (couple.ON) document.addEventListener('click', (e) => { if (e.target.closest('#cp-edit')) couple.setup(modal, { force: true, onDone: () => router() }); });
-  finance.autoImport().then((r) => { if (r?.added) toast(`📁 ${r.files} relevé${r.files > 1 ? 's' : ''} importé${r.files > 1 ? 's' : ''} · ${r.added} nouvelle${r.added > 1 ? 's' : ''} transaction${r.added > 1 ? 's' : ''}`); }).catch(() => {});
+  if (!APP.demo) finance.autoImport().then((r) => { if (r?.added) toast(`📁 ${r.files} relevé${r.files > 1 ? 's' : ''} importé${r.files > 1 ? 's' : ''} · ${r.added} nouvelle${r.added > 1 ? 's' : ''} transaction${r.added > 1 ? 's' : ''}`); }).catch(() => {});
   timer.mount();
   // Synchro : des changements arrivent d'un autre appareil -> on rafraîchit la vue (sauf pendant une saisie)
-  sync.start((stores, n) => {
+  if (!APP.demo) sync.start((stores, n) => {
     refreshRail();
     if (stores.includes('settings')) { applyNavOrder(); applyTheme(); }
     const busy = $('#modal-root').children.length || document.activeElement?.matches?.('input, textarea, select, [contenteditable]');
@@ -3941,9 +3943,9 @@ game.init().catch(console.error).finally(async () => {
     else if (['week', 'goals', 'note'].includes(route) && !$('#modal-root').children.length) router();
   });
   // Rappels fiables : copie des alarmes et des habitudes dans Google Agenda (si activé dans Réglages)
-  reminders.start();
+  if (!APP.demo) reminders.start();
   addEventListener('lp-toast', (e) => toast(e.detail));
-  spotify.start().catch(console.error);
+  if (!APP.demo) spotify.start().catch(console.error);
   priobar.start();
   // Fenêtres du Lanceur encore ouvertes : une icône à côté de la loupe pour y revenir
   const drawLw = () => {
@@ -3972,7 +3974,7 @@ game.init().catch(console.error).finally(async () => {
     else if ((route === 'habits' || route === 'hero') && !$('#modal-root').children.length) router();
   });
   // Captures d'écran → Cerveau : proposées quand tu reviens dans l'app (presse-papiers et dossier des captures)
-  shots.start({
+  if (!APP.demo) shots.start({
     toast,
     onAdded: () => {
       const route = location.hash.replace(/^#\/?/, '').split('/')[0] || 'today';
@@ -3981,7 +3983,7 @@ game.init().catch(console.error).finally(async () => {
   });
   // Posts Reddit et vidéos YouTube sauvegardés avec le bouton « 🧠 Cerveau » (extension extension-edge).
   // L'app couple ne les reçoit pas : ils vont dans le Cerveau de Life Planner (ou attendent son ouverture).
-  if (!APP.couple) clips.start((note, updated, kind) => {
+  if (!APP.couple && !APP.demo) clips.start((note, updated, kind) => {
     if (kind === 'fbevent') {
       const r = location.hash.replace(/^#\/?/, '').split('/')[0];
       if (r === 'activities' && !$('#modal-root').children.length) router();
