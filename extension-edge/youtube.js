@@ -103,16 +103,19 @@
     round: 'display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;margin:2px 26px 0 12px;border:0;border-radius:50%;'
       + 'font:16px/1 Roboto, Arial, sans-serif;flex:none;align-self:flex-start;',
     // Grand rond comme les boutons d'un Short (J'aime, commentaires…)
+    // Petit rond posé dans le coin de la miniature (listes étroites : ne prend pas la place du titre)
+    thumb: 'position:absolute;top:6px;left:6px;z-index:10;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;'
+      + 'font:15px/1 Roboto, Arial, sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4);',
     short: 'display:flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;'
       + 'font:22px/1 Roboto, Arial, sans-serif;',
   };
-  const LABELS = { pill: ['🧠 Cerveau', '✓ Cerveau'], round: ['🧠', '✓'], short: ['🧠', '✓'] };
+  const LABELS = { pill: ['🧠 Cerveau', '✓ Cerveau'], round: ['🧠', '✓'], thumb: ['🧠', '✓'], short: ['🧠', '✓'] };
 
   function setState(btn, state, tip = '') {
     const [idle, done] = LABELS[btn.dataset.kind];
     btn.disabled = state === 'busy' || state === 'done';
     btn.textContent = state === 'busy' ? '⏳' : state === 'done' ? done : state === 'error' ? '⚠' : idle;
-    btn.style.color = state === 'done' ? '#4ade80' : fg();
+    btn.style.color = state === 'done' ? '#4ade80' : btn.dataset.kind === 'thumb' ? '#fff' : fg();
     btn.style.cursor = btn.disabled ? 'default' : 'pointer';
     btn.title = tip || (btn.dataset.kind === 'pill' ? 'Enregistrer cette vidéo dans le Cerveau de Life Planner' : 'Enregistrer dans le Cerveau de Life Planner');
     btn.setAttribute('aria-label', btn.title);
@@ -123,9 +126,10 @@
     b.className = 'lp-yt-save';
     b.dataset.kind = kind;
     b.style.cssText = STYLES[kind];
-    b.style.background = bg(false);
-    b.addEventListener('mouseenter', () => { if (!b.disabled) b.style.background = bg(true); });
-    b.addEventListener('mouseleave', () => { b.style.background = bg(false); });
+    const back = (hover) => (kind === 'thumb' ? (hover ? 'rgba(0,0,0,.85)' : 'rgba(0,0,0,.6)') : bg(hover));
+    b.style.background = back(false);
+    b.addEventListener('mouseenter', () => { if (!b.disabled) b.style.background = back(true); });
+    b.addEventListener('mouseleave', () => { b.style.background = back(false); });
     // Sur une vignette, tout est un lien : on garde le clic pour nous
     for (const ev of ['click', 'mousedown', 'pointerdown', 'touchstart']) {
       b.addEventListener(ev, (e) => { e.stopPropagation(); if (ev === 'click') { e.preventDefault(); save(b, read); } }, true);
@@ -175,7 +179,20 @@
     refresh(shortBtn);
   }
 
-  // Vignettes : à gauche du menu ⋮
+  // Vignettes : à gauche du menu ⋮ ; dans une liste étroite (miniature à gauche du titre), dans le coin de la miniature
+  function isRow(tile) {
+    if (tile.matches('ytd-compact-video-renderer') || tile.querySelector('[class*="--horizontal"]')) return true;
+    const t = thumbOf(tile)?.getBoundingClientRect(), m = tile.querySelector('h3, #video-title, [class*="Title"]')?.getBoundingClientRect();
+    return !!(t && m && t.width && m.left >= t.right - 2 && m.top < t.bottom);
+  }
+  const thumbOf = (tile) => tile.querySelector('yt-thumbnail-view-model, .yt-lockup-view-model__content-image, [class*="ContentImage"], ytd-thumbnail');
+  function putButton(tile, menu) {
+    const thumb = isRow(tile) && thumbOf(tile);
+    if (thumb) {
+      if (getComputedStyle(thumb).position === 'static') thumb.style.position = 'relative';
+      thumb.append(makeButton('thumb', () => readTile(tile)));
+    } else menu.before(makeButton('round', () => readTile(tile)));
+  }
   function placeTiles() {
     // Nouveau format (accueil, suggestions)
     for (const tile of document.querySelectorAll('yt-lockup-view-model:not([data-lp])')) {
@@ -183,14 +200,14 @@
       if (!menu) continue;
       tile.setAttribute('data-lp', '1');
       if (tile.querySelector('a[href*="googleadservices"]') || !tile.querySelector('a[href*="/watch?v="], a[href*="/shorts/"]')) continue; // publicités
-      menu.before(makeButton('round', () => readTile(tile)));
+      putButton(tile, menu);
     }
     // Ancien format (résultats de recherche, certaines grilles)
     for (const tile of document.querySelectorAll('ytd-video-renderer:not([data-lp]), ytd-rich-grid-media:not([data-lp]), ytd-compact-video-renderer:not([data-lp])')) {
       const menu = tile.querySelector('#menu');
       if (!menu || !tile.querySelector('a[href*="/watch?v="], a[href*="/shorts/"]')) continue;
       tile.setAttribute('data-lp', '1');
-      menu.before(makeButton('round', () => readTile(tile)));
+      putButton(tile, menu);
     }
   }
 
