@@ -337,7 +337,15 @@ export class InkEditor {
 
   /* ---------- Taille & rendu ---------- */
   resize(force = false) {
-    const avail = this.sc.clientWidth; // la feuille occupe toute la largeur (pas de marge grise autour)
+    let avail = this.sc.clientWidth; // la feuille occupe toute la largeur (pas de marge grise autour)
+    // Garde-fou : la largeur revient à celle d'avant-dernière en moins d'une seconde (barre de défilement qui
+    // apparaît puis disparaît) -> on garde la plus petite des deux au lieu d'osciller (la page « tremblait »)
+    const now = Date.now(), hist = (this._wHist ||= []);
+    if (!force && hist.length >= 2 && avail === hist[hist.length - 2].w && avail !== hist[hist.length - 1].w && now - hist[hist.length - 2].t < 1000) {
+      avail = Math.min(avail, hist[hist.length - 1].w);
+    }
+    if (!hist.length || hist[hist.length - 1].w !== avail) hist.push({ w: avail, t: now });
+    if (hist.length > 4) hist.shift();
     const w = Math.round(Math.max(300, avail) * (this.zoom || 1)); // zoom : pincer à deux doigts
     const h = Math.round((this.H * w) / PAGE_W);
     if (!force && w === this.cssW && h === this.cssH) return;
