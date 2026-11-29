@@ -2340,7 +2340,7 @@ async function renderPage(id) {
           <button id="undo" title="Annuler (Ctrl+Z)">${ICONS.undo}</button>
           <button id="redo" title="Rétablir (Ctrl+Y)">${ICONS.redo}</button>
         </div>
-        <div class="seg"><button id="finger" title="Doigt : défiler (désactivé = le doigt dessine)" class="on">${ICONS.hand}</button><button id="ink-fs" type="button" title="Plein écran (Échap pour sortir)" aria-label="Plein écran" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+        <div class="seg"><button id="finger" title="Doigt : défiler (désactivé = le doigt dessine)" class="on">${ICONS.hand}</button><button id="ink-fs" type="button" title="Plein écran dans la fenêtre (Échap pour sortir · Maj + clic : tout l’écran)" aria-label="Plein écran" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
         <span class="spacer"></span>
         <button class="btn ink-more-btn" id="ink-more" type="button" aria-label="Plus d’outils" aria-expanded="false" title="Plus d’outils">⋯</button>
         <select id="bg" class="ink-extra" aria-label="Fond de page">${BGS.map(([v, l]) => `<option value="${v}" ${meta.bg === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -2566,7 +2566,8 @@ async function renderPage(id) {
     $('#ink-bar-hide').onclick = () => setBar(true);
     $('#ink-bar-show').onclick = () => setBar(false);
   }
-  // ⛶ Plein écran : la feuille et ses outils occupent tout l'écran (vrai plein écran si possible, sinon la page couvre l'app)
+  // ⛶ Plein écran : la feuille et ses outils remplissent la fenêtre de l'app (seulement la partie de l'écran qui lui est
+  // assignée, ex. fenêtre ancrée à moitié). Maj + clic : vrai plein écran du moniteur (sinon la page couvre l'app)
   {
     const shell = $('.ink-shell'), fsBtn = $('#ink-fs');
     const ICON_IN = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
@@ -2578,7 +2579,7 @@ async function renderPage(id) {
       fsBtn.innerHTML = on ? ICON_OUT : ICON_IN;
       fsBtn.classList.toggle('on', on);
       fsBtn.setAttribute('aria-pressed', String(on));
-      fsBtn.title = on ? 'Quitter le plein écran (Échap)' : 'Plein écran (Échap pour sortir)';
+      fsBtn.title = on ? 'Quitter le plein écran (Échap)' : 'Plein écran dans la fenêtre (Échap pour sortir · Maj + clic : tout l’écran)';
       document.body.classList.toggle('ink-fullscreen', on);
     };
     const exit = async () => {
@@ -2586,8 +2587,9 @@ async function renderPage(id) {
       if (document.fullscreenElement === shell) await document.exitFullscreen().catch(() => {});
       sync();
     };
-    fsBtn.onclick = async () => {
+    fsBtn.onclick = async (e) => {
       if (isOn()) return exit();
+      if (!e.shiftKey) { shell.classList.add('ink-full'); sync(); return; } // remplit la fenêtre seulement
       try {
         if (!shell.requestFullscreen) throw new Error('indisponible');
         // Certains navigateurs (ou une app intégrée) ne répondent jamais : après 1 s, on passe au plan B
