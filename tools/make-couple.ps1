@@ -37,3 +37,6 @@ if (-not $html.Contains("window.LP_APP")) { throw 'Balise manifest introuvable d
 New-Item -ItemType Directory -Force -Path (Split-Path $dst) | Out-Null
 [IO.File]::WriteAllText($dst, $html, (New-Object Text.UTF8Encoding $false))
 Write-Host "app\couple\index.html genere."
+
+# Démo publique en anglais (app\demo\index.html)
+& (Join-Path $PSScriptRoot 'make-demo.ps1')

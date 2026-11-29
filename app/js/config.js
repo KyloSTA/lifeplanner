@@ -8,4 +8,6 @@ export const APP = {
   db: c.db || 'lifeplanner', // base IndexedDB
   filePrefix: c.filePrefix || 'lp-', // fichiers de synchro dans le Drive (lp-tasks.json…)
   couple: !!c.couple, // missions assignables à l'un ou l'autre
+  demo: !!c.demo, // démo publique (demo/) : données fictives, aucune synchro ni compte branché
+  lang: c.lang || 'fr',
 };

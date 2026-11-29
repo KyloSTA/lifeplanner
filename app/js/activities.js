@@ -6,6 +6,7 @@
 // Réglages (settings « activitiesCfg ») : point de départ (Rive-Sud par défaut, ou ta position), rayon en km.
 
 import { db } from './db.js';
+import { APP } from './config.js';
 import * as U from './util.js';
 import * as habs from './habs.js';
 
@@ -94,6 +95,7 @@ async function fromFacebook(today) {
 
 /* ---------- Sources ---------- */
 async function fromMontreal(today, until) {
+  if (APP.demo) return []; // démo publique : activités fictives seulement (voir demo.js)
   const r = await fetch(MTL);
   if (!r.ok) throw new Error('Ville de Montréal ' + r.status);
   const rows = (await r.json()).result?.records || [];
