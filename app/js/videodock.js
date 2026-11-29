@@ -1,5 +1,5 @@
 // 📺 Dock vidéo : un espace réservé dans l'app pour regarder une vidéo pendant que tu travailles.
-// - PC : une colonne à droite (la page se rétrécit, rien n'est caché) ; trois largeurs.
+// - PC et tablette : une petite carte flottante qu'on déplace (titre) et redimensionne (coin).
 // - Cellulaire : une bande au-dessus de la barre du bas, qu'on peut réduire.
 // - Vide, il sert de place pour la fenêtre « image dans l'image » du navigateur.
 // - La vidéo et l'endroit où tu étais rendu sont gardés sur cet appareil (reprise au même moment).
@@ -92,8 +92,8 @@ export function start() {
   addEventListener('beforeunload', save);
 }
 
-/* ---------- Carte flottante (fenêtre verticale) : on la déplace par son titre et on la redimensionne par le coin ---------- */
-const FLOAT_MQ = matchMedia('(orientation: portrait) and (min-width: 601px)');
+/* ---------- Carte flottante (PC et tablette) : on la déplace par son titre et on la redimensionne par le coin ---------- */
+const FLOAT_MQ = matchMedia('(min-width: 601px) and (min-height: 501px)');
 const isFloat = () => FLOAT_MQ.matches;
 const MIN_W = 240;
 

@@ -3083,12 +3083,6 @@ body.vdock-min #vdock { width: auto; min-width: 220px; }
   body.vdock-on.vdock-min #fab-dock, body.vdock-on.vdock-min #to-top { bottom: calc(64px + 60px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 601px) and (max-width: 900px) { #vdock { bottom: 0; } }
-@media (min-width: 901px) {
-  body.vdock-on #fab-dock { right: calc(var(--vdock-w, 440px) + 24px); }
-  body.vdock-on #to-top { right: calc(var(--vdock-w, 440px) + 32px); }
-  body.vdock-on.vdock-min #fab-dock { right: 260px; }
-  body.vdock-on.vdock-min #to-top { right: 268px; }
-}
 
 /* =========================================================
    🏡 Projet Propriété
@@ -3214,8 +3208,8 @@ body.vdock-min #vdock { width: auto; min-width: 220px; }
 .mi-pics { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 4px 4px 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .mi-pics button { border: 0; background: none; color: inherit; font-size: 15px; cursor: pointer; padding: 0 4px; }
 
-/* 📺 Dock vidéo en fenêtre verticale (PC ou tablette en portrait) : petite carte flottante, pas une colonne */
-@media (orientation: portrait) and (min-width: 601px) {
+/* 📺 Dock vidéo (PC et tablette, sauf cellulaire) : petite carte flottante, pas une colonne */
+@media (min-width: 601px) and (min-height: 501px) {
   #vdock { position: fixed; right: 14px; bottom: 14px; left: auto; top: auto; z-index: 58; width: min(400px, 48vw); max-height: none; height: auto; padding: 8px 10px; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 36px rgba(0,0,0,.45); overflow: visible; }
   .vd-sizes { display: none; }
   .vd-min { display: inline-grid; }
@@ -3360,7 +3354,7 @@ body.an-open { overflow: hidden; }
 
 /* 📺 Carte vidéo flottante : déplacer (titre) et redimensionner (coin) */
 .vd-grip { display: none; }
-@media (orientation: portrait) and (min-width: 601px) {
+@media (min-width: 601px) and (min-height: 501px) {
   #vdock .vd-head { cursor: grab; touch-action: none; user-select: none; }
   #vdock.vd-moving .vd-head { cursor: grabbing; }
   #vdock.vd-moving iframe { pointer-events: none; }
