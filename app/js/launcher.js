@@ -22,6 +22,9 @@ export const DEFAULTS = [
   { id: 'stremio', name: 'Stremio', icon: 'S', color: '#2b1b5a', mode: 'app', app: 'stremio://', url: 'https://web.stremio.com' },
   // Google Play Livres : installée depuis Edge, nommée « Livres » dans le menu Démarrer (mode App Windows)
   { id: 'playbooks', name: 'Play Livres', appName: 'Livres', icon: 'L', color: '#ffffff', mode: 'pc', url: 'https://play.google.com/books' },
+  // Construction : Commission de la construction du Québec et APCHQ
+  { id: 'ccq', name: 'CCQ', icon: 'C', color: '#c8102e', mode: 'window', url: 'https://www.ccq.org' },
+  { id: 'apchq', name: 'APCHQ', icon: 'A', color: '#004b87', mode: 'window', url: 'https://www.apchq.com' },
   { id: 'spotify', name: 'Spotify', icon: '♫', color: '#1db954', mode: 'app', app: 'spotify:', url: 'https://open.spotify.com' },
 ];
 
@@ -92,7 +95,7 @@ export async function list() {
   // Si tu les retires ensuite, elles ne reviennent pas.
   for (const [id, flag, re] of [['gmail', 'launcherGmail', /mail\.google\.com/], ['amazon', 'launcherAmazon', /amazon\./],
     ['stremio', 'launcherStremio', /stremio/], ['playbooks', 'launcherPlayBooks', /play\.google\.com\/(store\/)?books/],
-    ['fbevents', 'launcherFbEvents', /facebook\.com\/events/]]) {
+    ['fbevents', 'launcherFbEvents', /facebook\.com\/events/], ['ccq', 'launcherCcq', /ccq\.org/], ['apchq', 'launcherApchq', /apchq\.com/]]) {
     if (await db.get('settings', flag)) continue;
     if (!saved.some((x) => x.id === id || re.test(x.url || ''))) {
       // Événements FB : juste après Facebook ; les autres : avant Spotify
