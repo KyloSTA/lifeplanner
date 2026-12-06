@@ -3944,3 +3944,12 @@ textarea.note-title { display: block; resize: none; overflow: hidden; min-height
 #demo-banner button { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 4px 12px; font: inherit; font-weight: 600; cursor: pointer; }
 #demo-banner button:hover { border-color: var(--accent); color: var(--accent); }
 @media (max-width: 600px) { #demo-banner { bottom: calc(72px + env(safe-area-inset-bottom)); } #demo-banner span { display: none; } }
+
+/* Menu : section repliable « Ressources » (Épicerie, Propriété, Cours RBQ, Notes) */
+.rail-group { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 12px; min-height: 30px; border: 0; border-top: 1px solid var(--rail-line, var(--border)); border-radius: 0; background: none; color: var(--rail-dim, var(--muted)); font: inherit; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; text-align: left; }
+.rail-group:hover { color: var(--rail-text, var(--text)); }
+.rail-group svg { width: 14px; height: 14px; margin-left: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; transition: transform .15s; }
+.rail.grp-closed .rail-group svg { transform: rotate(-90deg); }
+@media (min-width: 601px) { .rail.grp-closed a.in-group:not(.active) { display: none; } }
+@media (max-width: 900px) { .rail-group { justify-content: center; padding: 6px 0; } .rail-group svg { margin-left: 0; } }
+@media (max-width: 600px) { .rail-group { display: none !important; } }

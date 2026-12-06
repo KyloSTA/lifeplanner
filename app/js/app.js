@@ -3605,6 +3605,18 @@ async function navOrder() {
   const saved = ((await db.get('settings', 'navOrder')) || []).filter((k) => NAV_KEYS.includes(k));
   return [...saved, ...NAV_KEYS.filter((k) => !saved.includes(k))];
 }
+const NAV_GROUP = ['epicerie', 'propriete', 'rbq', 'notes']; // section repliable « Ressources » du menu (PC et tablette)
+// Titre de la section : un clic la replie ou la déplie (choix gardé sur l'appareil ; la page ouverte reste visible)
+{
+  const head = $('#rail-group');
+  const set = (closed) => {
+    $('#rail').classList.toggle('grp-closed', closed);
+    head?.setAttribute('aria-expanded', String(!closed));
+    try { localStorage.setItem('lp.navGroupClosed', closed ? '1' : ''); } catch { /* ignore */ }
+  };
+  set((() => { try { return !!localStorage.getItem('lp.navGroupClosed'); } catch { return false; } })());
+  head?.addEventListener('click', () => set(!$('#rail').classList.contains('grp-closed')));
+}
 const PHONE_TABS = 4; // sur cellulaire : les 4 premiers onglets dans la barre du bas, le reste dans « Plus »
 async function applyNavOrder() {
   const rail = $('#rail');
@@ -3613,10 +3625,15 @@ async function applyNavOrder() {
   // Barre du bas choisie à la main (cellulaire seulement, n'a aucun effet sur le menu du PC)
   const phone = ((await db.get('settings', 'phoneTabs')) || []).filter((k) => rail.querySelector(`a[data-route="${k}"]`)).slice(0, PHONE_TABS);
   let i = 0;
-  (await navOrder()).forEach((k) => {
+  // Section « Ressources » : ces pages passent sous un titre repliable, après les autres
+  const order = await navOrder();
+  const head = rail.querySelector('#rail-group');
+  [...order.filter((k) => !NAV_GROUP.includes(k)), 'head', ...order.filter((k) => NAV_GROUP.includes(k))].forEach((k) => {
+    if (k === 'head') { if (head) rail.insertBefore(head, end); return; }
     const a = rail.querySelector(`a[data-route="${k}"]`);
     if (!a) return;
     rail.insertBefore(a, end);
+    a.classList.toggle('in-group', NAV_GROUP.includes(k));
     a.classList.toggle('nav-hidden', hidden.includes(k) && !phone.includes(k));
     a.style.removeProperty('--ph-order');
     if (phone.length) {
