@@ -98,3 +98,4 @@ Object.assign((window.LP_EN = window.LP_EN || {}), {
 Object.assign(window.LP_EN, { "Argent": "Money", "Sam": "Sat", "Mar": "Tue", "Dim": "Sun", "Maison": "House", "Gestion": "Management", "Santé": "Health", "Productivité": "Productivity" });
 window.LP_EN_RX.unshift([/^de plus que 🔑 achat\.\s+Elle est en tête dès la première année$/, 'more than 🔑 purchase. It leads from the very first year']);
 Object.assign(window.LP_EN, { "Jour": "Day", "Commun": "Common", "Séance": "Session", "ans": "years", "{n} ans": "{n} years", "an": "year", "Montréal": "Montreal", "Rive-Sud (Longueuil – Sainte-Julie) · {n} km": "South Shore · {n} km", "Ville de Montréal": "City of Montreal" });
+Object.assign(window.LP_EN, { "Ressources": "Resources", "Afficher ou cacher la section": "Show or hide the section" });
