@@ -43,6 +43,7 @@ import * as property from './property.js';
 import * as mdnotes from './mdnotes.js';
 import * as epicerie from './epicerie.js';
 import * as muse from './muse.js';
+const MUSE_TODAY = false; // carte Muse dans Aujourd'hui : cachée jusqu'à ce que la fonction soit complète
 import { bindCapture, brainState, captureForm, evoCard, renderBrain, renderNote } from './page-brain.js';
 
 const { esc, iso, cap } = U;
@@ -968,7 +969,8 @@ async function renderToday() {
   const lifeCards = () => Promise.all([habits.todayCard($('#c-habits')), workout.todayCard($('#c-workout')), rbq.todayCard($('#c-rbq'))]);
   refreshToday = () => Promise.all([taskCard($('#c-tasks'), today), lifeCards(), journal(), goals(), heroCard(), brainCard()]);
 
-  muse.todayCard($('#c-muse'), { openChat: openMuseChat, toast }).catch(console.error); // en parallèle (réseau)
+  // Muse : carte cachée d'Aujourd'hui tant que la fonction n'est pas terminée (remettre MUSE_TODAY à true)
+  if (MUSE_TODAY) muse.todayCard($('#c-muse'), { openChat: openMuseChat, toast }).catch(console.error); // en parallèle (réseau)
   news.todayCard($('#c-news'), toast); // en parallèle (réseau) : ne retarde pas le reste de la page
   finance.todayCard($('#c-money')).catch(console.error);
   finance.shopCard($('#c-shop')).catch(console.error);
