@@ -101,3 +101,5 @@ Object.assign(window.LP_EN, { "Jour": "Day", "Commun": "Common", "Séance": "Ses
 Object.assign(window.LP_EN, { "Ressources": "Resources", "Afficher ou cacher la section": "Show or hide the section" });
 window.LP_EN_RX.unshift([/^Habitude faite : (.+)$/, 'Habit done: $1'], [/^(\d+)\/(\d+) fois$/, '$1/$2 times']);
 Object.assign(window.LP_EN, { "Marquer comme fait": "Mark as done", "Décocher": "Uncheck", "Habitude": "Habit", "{n}/{n} fois": "{n}/{n} times" });
+window.LP_EN_RX.unshift([/^jusqu’à (.+)$/, 'until $1'], [/^dans (\d+) h (\d+) · (.+)$/, 'in $1 h $2 · $3'], [/^dans (\d+) min · (.+)$/, 'in $1 min · $2'], [/^dans (\d+) h · (.+)$/, 'in $1 h · $2']);
+Object.assign(window.LP_EN, { "En cours": "Now", "Prochain": "Next", "Plus rien de prévu": "Nothing else planned", "le reste de la journée est libre": "the rest of the day is free", "événements": "events", "événement": "event", "planifiées": "scheduled", "habitudes": "habits", "missions": "missions" });

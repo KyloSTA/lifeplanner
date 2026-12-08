@@ -4042,3 +4042,39 @@ textarea.note-title { display: block; resize: none; overflow: hidden; min-height
   .fi-tabs .fi-tab-l { display: none; }
   .fi-tabs .fi-tab-s { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 }
+
+/* ===== Planificateur › Jour : horaire plus lisible ===== */
+/* Largeur de la colonne des événements ; la colonne des habitudes prend la droite quand il y en a */
+.dayv-grid { --hab-w: 0px; --main-w: calc(100% - 60px - var(--hab-w)); }
+.dayv-grid.has-hab { --hab-w: clamp(170px, 42%, 300px); }
+.dayv-grid.has-hab::after { content: ''; position: absolute; top: 0; bottom: 0; right: calc(var(--hab-w) + 2px); border-left: 1px dashed color-mix(in srgb, #10b981 35%, transparent); pointer-events: none; }
+/* Demi-heures : une ligne pointillée discrète */
+.dayv-slot::after { content: ''; position: absolute; left: 56px; right: 0; top: 50%; border-top: 1px dashed color-mix(in srgb, var(--border) 55%, transparent); pointer-events: none; }
+/* Événements : couleur plus franche, titre net, heure dessous */
+.dayv-ev { background: color-mix(in srgb, var(--c) 26%, var(--surface)); border-left: 4px solid var(--c); border-radius: 8px; box-shadow: 0 1px 0 rgba(0,0,0,.15); }
+.dayv-ev:hover { background: color-mix(in srgb, var(--c) 36%, var(--surface)); }
+.dayv-ev .ev-title { font-weight: 700; font-size: 13.5px; color: var(--text); }
+.dayv-ev .ev-time { color: color-mix(in srgb, var(--text) 70%, transparent); font-weight: 600; }
+.dayv-ev.past { opacity: .62; filter: saturate(.7); }
+.dayv-alarm { right: calc(var(--hab-w) + 6px); }
+/* Habitudes : pastilles empilées dans leur colonne */
+.dayv-habit { position: absolute; z-index: 3; right: 2px; left: auto; width: calc(var(--hab-w) - 6px); height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 6px; border-radius: 999px; border: 1px solid color-mix(in srgb, #10b981 45%, transparent); background: color-mix(in srgb, #10b981 14%, var(--surface)); font-size: 12.5px; cursor: pointer; overflow: hidden; box-sizing: border-box; flex-wrap: nowrap; }
+.dayv-habit:hover { background: color-mix(in srgb, #10b981 24%, var(--surface)); }
+.dayv-habit .dvh-cb { position: static; appearance: none; -webkit-appearance: none; flex: none; width: 16px; height: 16px; margin: 0; border: 2px solid color-mix(in srgb, #10b981 80%, var(--muted)); border-radius: 50%; background: transparent; cursor: pointer; }
+.dayv-habit .dvh-cb:checked { background: #10b981 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; border-color: #10b981; }
+.dayv-habit .dvh-e { flex: none; font-size: 13px; }
+.dayv-habit .ev-title { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dayv-habit .ev-time { display: none; } /* la position dans la grille donne l’heure (aussi dans l’info-bulle) */
+.dayv-habit.done { opacity: .55; }
+.dayv-habit.done .ev-title { text-decoration: line-through; }
+.dayv-habit.late { border-color: color-mix(in srgb, var(--gold, #c9a24a) 60%, transparent); }
+/* Résumé du jour */
+.dayv-sum { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; }
+.dayv-sum > span { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); font-size: 12.5px; color: var(--muted); }
+.dayv-sum > span b { color: var(--text); font-weight: 700; }
+.dayv-sum > span small { font-size: 11.5px; }
+.dayv-sum .dvs-now, .dayv-sum .dvs-next { color: var(--text); }
+.dayv-sum .dvs-now { background: color-mix(in srgb, var(--accent) 16%, var(--surface-2)); }
+.dayv-sum .dvs-now b, .dayv-sum .dvs-next b { color: var(--accent); text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
+.dayv-sum .ok b { color: #10b981; }
+@media (max-width: 600px) { .dayv-grid.has-hab { --hab-w: 42%; } }
