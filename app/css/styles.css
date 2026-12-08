@@ -3953,3 +3953,31 @@ textarea.note-title { display: block; resize: none; overflow: hidden; min-height
 @media (min-width: 601px) { .rail.grp-closed a.in-group:not(.active) { display: none; } }
 @media (max-width: 900px) { .rail-group { justify-content: center; padding: 6px 0; } .rail-group svg { margin-left: 0; } }
 @media (max-width: 600px) { .rail-group { display: none !important; } }
+
+/* Finances › Budget › Semaine : talon de paie */
+.fi-pay .card-head { flex-wrap: wrap; gap: 8px; }
+.fi-pay-acts { display: inline-flex; gap: 6px; flex: none; margin-left: auto; }
+.fi-pay .card-head h2 { min-width: 0; }
+.fi-pay-period { margin: -4px 16px 10px; font-size: 13px; }
+.fi-pay-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; padding: 0 16px; }
+.fi-pay-sum > div { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); display: grid; gap: 2px; }
+.fi-pay-sum small { color: var(--muted); font-size: 12px; }
+.fi-pay-sum b { font-size: 18px; }
+.fi-pay-sum b.neg { color: var(--danger); }
+.fi-pay-sum .net { background: var(--accent-soft); }
+.fi-pay-sum .net b { color: var(--accent); font-size: 22px; }
+.fi-pay-det { margin: 12px 16px 0; font-size: 13.5px; }
+.fi-pay-det summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.fi-pay-det h3, .fi-pay-h { font-size: 13px; margin: 12px 0 6px; }
+.fi-pay-h { margin: 16px 16px 6px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.fi-pay-h small { font-weight: 500; font-size: 12px; }
+.fi-pay-det ul, .fi-pay-due { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fi-pay-det li, .fi-pay-due li { display: flex; gap: 10px; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.fi-pay-due { padding: 0 16px; }
+.fi-pay-due li > span:nth-child(2) { flex: 1; min-width: 0; }
+.fi-pay-due li.paid b { text-decoration: line-through; color: var(--muted); }
+.fi-pay .empty-sm { padding: 0 16px; }
+.fi-pay-left { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 12px 16px 16px; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); font-weight: 600; }
+.fi-pay-left b { font-size: 20px; color: var(--accent); }
+.fi-pay-left.bad { background: color-mix(in srgb, var(--danger) 14%, transparent); }
+.fi-pay-left.bad b { color: var(--danger); }
