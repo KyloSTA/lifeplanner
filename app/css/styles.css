@@ -4033,3 +4033,12 @@ textarea.note-title { display: block; resize: none; overflow: hidden; min-height
 .dvh-bump:hover { border-color: #10b981; }
 .dvh-bump[aria-pressed="true"] { background: #10b981; border-color: #10b981; }
 .fi-pay-acts #pay-import { width: auto; padding: 0 12px; font-size: 13px; white-space: nowrap; } /* .btn.sm est un carré : « 📄 Importer » était coupé */
+
+/* Finances : fenêtre moyenne (ex. moitié d'écran) : libellés courts sur une ligne, 7 colonnes égales (plus de « À / venir » coupé) */
+.fi-tabs button { white-space: nowrap; }
+@media (min-width: 601px) and (max-width: 1100px) {
+  .fi-bar .fi-tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; }
+  .fi-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; min-width: 0; font-size: 12.5px; line-height: 1.15; }
+  .fi-tabs .fi-tab-l { display: none; }
+  .fi-tabs .fi-tab-s { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
