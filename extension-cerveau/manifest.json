@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Life Planner — 🧠 Cerveau",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Un bouton 🧠 dans la barre d'outils : envoie la page ouverte (titre, adresse, description, image et texte surligné) dans le Cerveau de Life Planner, comme note Ressource (#web).",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": [

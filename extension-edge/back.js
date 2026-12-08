@@ -1,6 +1,10 @@
 // ↩ Bouton rond « Life Planner » (comme le ＋ de l'app) sur les pages ouvertes depuis le Lanceur :
 // un clic ramène la fenêtre de Life Planner à l'avant. Placé en bas à droite (comme le ＋ de l'app) ;
 // on peut le glisser ailleurs, et sa place est gardée pour chaque site.
+// Extension rechargée ou mise à jour : le script resté dans la page n'a plus accès à l'extension (« Extension context invalidated »).
+// lpSend ne lance jamais d'erreur tout de suite : il renvoie une promesse rejetée, attrapée par les .catch() et try existants.
+var lpSend = (m) => { try { return chrome.runtime?.id ? chrome.runtime.sendMessage(m) : Promise.reject(new Error('extension rechargée')); } catch (e) { return Promise.reject(e); } };
+
 (async () => {
   if (window.top !== window || document.getElementById('lp-back-fab')) return;
   // Ouvert depuis le Lanceur ? Même détection que le bouton « Cerveau » de Reddit
@@ -9,13 +13,13 @@
   try { yes = !!sessionStorage.getItem(FLAG); } catch { /* ignore */ }
   if (!yes) yes = /^lp-/.test(window.name || '');
   if (!yes) yes = ['standalone', 'minimal-ui', 'window-controls-overlay'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
-  if (!yes) { try { yes = !!(await chrome.runtime.sendMessage({ type: 'lp-is-launcher' }))?.yes; } catch { /* ignore */ } }
+  if (!yes) { try { yes = !!(await lpSend({ type: 'lp-is-launcher' }))?.yes; } catch { /* ignore */ } }
   if (!yes) return;
   try { sessionStorage.setItem(FLAG, '1'); } catch { /* ignore */ }
 
   // Se signale à l'extension : Life Planner affiche une icône à côté de sa loupe pour revenir ici
   const iconUrl = () => { const l = document.querySelector('link[rel~="icon"][href], link[rel="apple-touch-icon"][href]'); return l ? new URL(l.getAttribute('href'), location.href).href : location.origin + '/favicon.ico'; };
-  const report = () => chrome.runtime.sendMessage({ type: 'lp-launcher-here', url: location.href, title: document.title, icon: iconUrl() }).catch(() => {});
+  const report = () => lpSend({ type: 'lp-launcher-here', url: location.href, title: document.title, icon: iconUrl() }).catch(() => {});
   report();
   setInterval(report, 15000); // titre et adresse à jour (sites qui changent de page sans recharger)
   document.addEventListener('visibilitychange', report);
@@ -67,10 +71,10 @@
     const d = drag; drag = null;
     if (!d) return;
     if (d.moved) {
-      await chrome.storage.local.set({ [KEY]: { x: b.offsetLeft / innerWidth, y: b.offsetTop / innerHeight } });
+      try { await chrome.storage.local.set({ [KEY]: { x: b.offsetLeft / innerWidth, y: b.offsetTop / innerHeight } }); } catch { /* extension rechargée */ }
       return;
     }
-    const r = await chrome.runtime.sendMessage({ type: 'lp-focus' }).catch(() => null);
+    const r = await lpSend({ type: 'lp-focus' }).catch(() => null);
     if (!r?.ok) { b.title = 'Life Planner n’est pas ouvert'; b.style.borderColor = '#d92d20'; setTimeout(() => { b.style.borderColor = '#b8913d'; b.title = 'Revenir à Life Planner (Alt+L) · glisser pour déplacer'; }, 2500); }
   });
   document.documentElement.appendChild(b);

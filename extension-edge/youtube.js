@@ -4,6 +4,10 @@
 //  - sur chaque vignette (accueil, suggestions, recherche), à côté du menu ⋮ ;
 //  - sur un Short, au-dessus du bouton J'aime.
 // Un clic enregistre la vidéo comme note « Ressource » dans le Cerveau.
+// Extension rechargée ou mise à jour : le script resté dans la page n'a plus accès à l'extension (« Extension context invalidated »).
+// lpSend ne lance jamais d'erreur tout de suite : il renvoie une promesse rejetée, attrapée par les .catch() et try existants.
+var lpSend = (m) => { try { return chrome.runtime?.id ? chrome.runtime.sendMessage(m) : Promise.reject(new Error('extension rechargée')); } catch (e) { return Promise.reject(e); } };
+
 
 (() => {
   const FLAG = 'lp-from-launcher';
@@ -15,7 +19,7 @@
     let yes = /^lp-/.test(window.name || '');
     if (!yes) yes = ['standalone', 'minimal-ui', 'window-controls-overlay', 'fullscreen'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
     if (!yes) {
-      try { yes = !!(await chrome.runtime.sendMessage({ type: 'lp-is-launcher' }))?.yes; } catch { /* ignore */ }
+      try { yes = !!(await lpSend({ type: 'lp-is-launcher' }))?.yes; } catch { /* ignore */ }
     }
     if (yes) { try { sessionStorage.setItem(FLAG, '1'); } catch { /* ignore */ } }
     return yes;
@@ -81,7 +85,7 @@
     };
     setState(btn, 'busy');
     try {
-      const res = await chrome.runtime.sendMessage({ type: 'lp-save', clip });
+      const res = await lpSend({ type: 'lp-save', clip });
       markSaved(clip.url);
       setState(btn, 'done', res?.delivered ? '✓ Dans ton Cerveau' : '✓ Gardé — arrivera à l’ouverture de Life Planner');
     } catch {

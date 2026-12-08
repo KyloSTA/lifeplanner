@@ -2,6 +2,10 @@
 // seulement dans les fenêtres ouvertes depuis le Lanceur de Life Planner (ou l'app Facebook installée).
 // Un clic envoie l'événement (titre, date, lieu, image, lien) dans « Activités autour de toi ».
 // Facebook ne permet plus de chercher des événements par programme : on lit la page que tu regardes.
+// Extension rechargée ou mise à jour : le script resté dans la page n'a plus accès à l'extension (« Extension context invalidated »).
+// lpSend ne lance jamais d'erreur tout de suite : il renvoie une promesse rejetée, attrapée par les .catch() et try existants.
+var lpSend = (m) => { try { return chrome.runtime?.id ? chrome.runtime.sendMessage(m) : Promise.reject(new Error('extension rechargée')); } catch (e) { return Promise.reject(e); } };
+
 
 (() => {
   const FLAG = 'lp-from-launcher';
@@ -12,7 +16,7 @@
     let yes = /^lp-/.test(window.name || '');
     if (!yes) yes = ['standalone', 'minimal-ui', 'window-controls-overlay', 'fullscreen'].some((m) => matchMedia(`(display-mode: ${m})`).matches);
     if (!yes) {
-      try { yes = !!(await chrome.runtime.sendMessage({ type: 'lp-is-launcher' }))?.yes; } catch { /* ignore */ }
+      try { yes = !!(await lpSend({ type: 'lp-is-launcher' }))?.yes; } catch { /* ignore */ }
     }
     if (yes) { try { sessionStorage.setItem(FLAG, '1'); } catch { /* ignore */ } }
     return yes;
@@ -65,7 +69,7 @@
     const clip = { id: 'fbevent:' + e.id, kind: 'fbevent', title: e.title.slice(0, 200), url: e.url, img: e.img, when: e.when.slice(0, 120), place: e.place.slice(0, 120), text: e.text, savedAt: Date.now() };
     b.disabled = true; b.textContent = '⏳';
     try {
-      const res = await chrome.runtime.sendMessage({ type: 'lp-save', clip });
+      const res = await lpSend({ type: 'lp-save', clip });
       markSaved(clip.url);
       setDone(b, res?.delivered ? '✓ Ajouté à Activités autour de toi' : '✓ Gardé — arrivera à l’ouverture de Life Planner');
     } catch {
