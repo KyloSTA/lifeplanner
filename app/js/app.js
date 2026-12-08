@@ -4041,7 +4041,7 @@ if (!APP.demo) gcal.preload();
   habits.start(() => {
     const route = location.hash.replace(/^#\/?/, '').split('/')[0] || 'today';
     if (route === 'today') refreshToday();
-    else if ((route === 'habits' || route === 'hero') && !$('#modal-root').children.length) router();
+    else if (['habits', 'hero', 'day'].includes(route) && !$('#modal-root').children.length) router();
   });
   // Captures d'écran → Cerveau : proposées quand tu reviens dans l'app (presse-papiers et dossier des captures)
   if (!APP.demo) shots.start({

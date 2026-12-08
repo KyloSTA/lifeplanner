@@ -255,7 +255,8 @@ async function drawBanner() {
 /* ---------- Habitudes demandées (ajoutées une seule fois, mêmes identifiants sur tous les appareils) ---------- */
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const PRESET = [
-  { id: 'hb-dents', emoji: '🦷', name: 'Brosser les dents (matin et soir)', days: [0, 1, 2, 3, 4, 5, 6], times: ['05:45', '21:30'], target: 2 },
+  { id: 'hb-dents', emoji: '🦷', name: 'Brosser les dents (matin)', days: [0, 1, 2, 3, 4, 5, 6], times: ['05:45'], target: 1 },
+  { id: 'hb-dents-soir', emoji: '🦷', name: 'Brosser les dents (soir)', days: [0, 1, 2, 3, 4, 5, 6], times: ['21:30'], target: 1 },
   { id: 'hb-eglise', emoji: '⛪', name: 'Église', days: [0], times: ['09:00'], target: 1 },
   { id: 'hb-lunch', emoji: '🥪', name: 'Préparer mon lunch', days: WEEKDAYS, times: ['05:45'], target: 1 },
   { id: 'hb-reveil', emoji: '⏰', name: 'Me réveiller à 5 h 30', days: WEEKDAYS, times: ['05:30'], target: 1 },
@@ -276,6 +277,21 @@ async function ensurePreset() {
   try { localStorage.setItem('lp.habitsPreset1', '1'); } catch { /* ignore */ }
 }
 
+/** Brosser les dents : l'ancienne habitude « matin et soir » (2 fois par jour) devient deux habitudes, matin et soir.
+ *  Le suivi suit : 1 fois = matin fait, 2 fois = matin et soir faits. Sans effet une fois séparée (une seule heure). */
+async function splitDents() {
+  const h = await db.get('habits', 'hb-dents');
+  if (!h || (h.times || []).length < 2) return false;
+  const [am, pm] = h.times;
+  const morning = {}, evening = {};
+  for (const [day, c] of Object.entries(h.log || {})) { if (c >= 1) morning[day] = 1; if (c >= 2) evening[day] = 1; }
+  const base = (h.name || '').replace(/\s*\(matin et soir\)\s*$/i, '') || 'Brosser les dents';
+  const soir = await db.get('habits', 'hb-dents-soir');
+  await db.put('habits', { ...h, id: 'hb-dents-soir', name: `${base} (soir)`, times: [pm], target: 1, log: { ...(soir?.log || {}), ...evening }, order: (h.order ?? h.createdAt ?? 0) + 0.5, archived: false });
+  await db.put('habits', { ...h, name: `${base} (matin)`, times: [am], target: 1, log: morning });
+  return true;
+}
+
 /** Démarre les rappels (app). onChange() : rafraîchir l'affichage après une action. */
 export function start(onChange = () => {}) {
   onChanged = onChange;
@@ -292,7 +308,9 @@ export function start(onChange = () => {}) {
     onChange();
   })().catch(console.error);
   // On attend le premier échange avec les autres appareils (rappel déjà vu ou habitude déjà cochée ailleurs)
-  sync.firstSync().then(() => {
+  sync.firstSync().then(async () => {
+    // Après la synchro (pour partir de la version la plus récente du suivi)
+    if (await splitDents().catch(() => false)) onChange();
     check();
     setInterval(check, 30_000);
     addEventListener('focus', check);
