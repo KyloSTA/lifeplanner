@@ -30,9 +30,19 @@ function amazonNote(c) {
   return lines.join('\n');
 }
 
+// Page web quelconque (bouton 🧠 de la barre d'Edge, extension-cerveau) : lien, site, description et texte surligné
+function pageNote(c) {
+  const lines = [`🔗 ${c.url}`];
+  if (c.sub) lines.push(`🌐 ${c.sub}`);
+  if (c.text) lines.push('', ...c.text.split('\n').map((l) => (l.trim() ? '> ' + l : '')));
+  lines.push('', '#web');
+  return lines.join('\n');
+}
+
 function noteFrom(c) {
   if (c.kind === 'youtube') return youtubeNote(c);
   if (c.kind === 'amazon') return amazonNote(c);
+  if (c.kind === 'page') return pageNote(c);
   const sub = str(c.sub, 60);
   const author = str(c.author, 60);
   const date = c.created && !isNaN(new Date(c.created)) ? new Date(c.created).toLocaleDateString('fr-CA') : '';
@@ -54,10 +64,10 @@ export async function saveClip(raw) {
     const { ev, updated } = await addFacebookEvent(raw);
     return { note: { title: ev.title, start: ev.start }, updated, kind: 'fbevent' };
   }
-  const kind = raw.kind === 'youtube' ? 'youtube' : raw.kind === 'amazon' ? 'amazon' : 'reddit';
+  const kind = ['youtube', 'amazon', 'page'].includes(raw.kind) ? raw.kind : 'reddit';
   const c = {
     kind,
-    title: str(raw.title, 300) || (kind === 'youtube' ? 'Vidéo YouTube' : kind === 'amazon' ? 'Article Amazon' : 'Post Reddit'),
+    title: str(raw.title, 300) || (kind === 'youtube' ? 'Vidéo YouTube' : kind === 'amazon' ? 'Article Amazon' : kind === 'page' ? 'Page web' : 'Post Reddit'),
     price: str(raw.price, 40),
     rating: str(raw.rating, 20),
     url: httpUrl(raw.url),

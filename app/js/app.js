@@ -4102,7 +4102,7 @@ if (!APP.demo) gcal.preload();
     refreshRail();
     const route = location.hash.replace(/^#\/?/, '').split('/')[0] || 'today';
     if (route === 'brain' && !$('#modal-root').children.length) router();
-    const what = kind === 'youtube' ? 'Vidéo YouTube' : kind === 'amazon' ? 'Article Amazon' : 'Post Reddit';
+    const what = kind === 'youtube' ? 'Vidéo YouTube' : kind === 'amazon' ? 'Article Amazon' : kind === 'page' ? 'Page web' : 'Post Reddit';
     toast(updated ? `🧠 ${what} mis à jour : « ${note.title} »` : `🧠 ${what} ajouté au Cerveau : « ${note.title} »`);
   });
 });

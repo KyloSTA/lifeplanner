@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Life Planner — 🧠 Cerveau",
+  "version": "1.0.0",
+  "description": "Un bouton 🧠 dans la barre d'outils : envoie la page ouverte (titre, adresse, description, image et texte surligné) dans le Cerveau de Life Planner, comme note Ressource (#web).",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "http://localhost:5173/*",
+    "https://kylosta.github.io/lifeplanner/*"
+  ],
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+B" }, "description": "Envoyer la page au Cerveau" }
+  },
+  "action": { "default_title": "Envoyer cette page au Cerveau de Life Planner (Alt+Maj+B)", "default_icon": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" } },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://localhost:5173/*", "https://kylosta.github.io/lifeplanner/*"],
+      "js": ["relay.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" }
+}
