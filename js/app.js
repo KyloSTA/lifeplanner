@@ -1979,6 +1979,10 @@ async function renderDay(arg) {
           <div id="dv-tasks"></div>
           <form class="add-mini" id="dv-addt"><input name="t" placeholder="+ Mission pour ce jour" autocomplete="off"></form>
         </section>
+        <section class="card dayv-habits" hidden>
+          <div class="card-head"><h2>🔁 Habitudes</h2><span class="muted" id="dv-hcount"></span></div>
+          <ul id="dv-habits"></ul>
+        </section>
         <a class="card dayv-j" href="#/journal/${k}">
           <span class="dayv-j-ico">${m ? m.e : '📖'}</span>
           <span><b>Journal</b><br><small class="muted">${journalHas(j) ? esc((j.intention || j.text || 'Entrée écrite').slice(0, 90)) : 'Écrire dans le journal de ce jour'}</small></span>
@@ -1990,7 +1994,27 @@ async function renderDay(arg) {
   let alarmTasks = [], schedTasks = [];
   let gridFrom = 7; // première heure affichée dans l'horaire
   const minToHM = (min) => { const r = Math.round(min / 15) * 15; return `${U.pad(Math.floor(r / 60))}:${U.pad(r % 60)}`; };
-  const redrawDay = async () => { await drawTasks(); await drawEvents(); };
+  // Habitudes prévues ce jour-là (sur l'horaire à leur heure, et toutes dans la carte à côté des missions)
+  let dayHabits = [];
+  const loadDayHabits = async () => { dayHabits = (await habits.list()).filter((h) => habits.isDue(h, d)); };
+  const drawHabits = () => {
+    const box = $('#dv-habits');
+    if (!box) return;
+    box.closest('section').hidden = !dayHabits.length;
+    box.innerHTML = dayHabits.map((h) => {
+      const c = habits.countOn(h, k), t = h.target || 1, ok = c >= t;
+      return `<li class="${ok ? 'done' : ''}"><button type="button" class="dvh-bump" data-hab="${h.id}" aria-pressed="${ok}" title="${ok && t === 1 ? 'Décocher' : 'Marquer comme fait'}">${ok ? '✓' : ''}</button>
+        <span class="dvh-name">${esc(h.emoji || '🔁')} ${esc(h.name)}${t > 1 || (h.times || []).length ? `<small class="muted">${[t > 1 ? `${c}/${t} fois` : '', (h.times || []).join(', ')].filter(Boolean).join(' · ')}</small>` : ''}</span></li>`;
+    }).join('');
+    $('#dv-hcount').textContent = `${dayHabits.filter((h) => habits.doneOn(h, k)).length}/${dayHabits.length}`;
+    box.querySelectorAll('.dvh-bump').forEach((b) => (b.onclick = async () => {
+      const h = dayHabits.find((x) => x.id === b.dataset.hab), c = habits.countOn(h, k), t = h.target || 1;
+      await habits.setCount(h.id, k, c >= t ? 0 : c + 1);
+      await loadDayHabits();
+      redrawDay();
+    }));
+  };
+  const redrawDay = async () => { drawHabits(); await drawTasks(); await drawEvents(); };
   const drawTasks = async () => {
     const all = await db.all('tasks');
     const items = all.filter((t) => t.date === k).sort((a, b) => a.done - b.done || prioRank(b) - prioRank(a) || (a.order ?? 1e15) - (b.order ?? 1e15) || a.createdAt - b.createdAt);
@@ -2016,12 +2040,15 @@ async function renderDay(arg) {
     // Missions placées à l'horaire : des blocs comme les événements (ils partagent la largeur en cas de chevauchement)
     const blocks = schedTasks.map((t) => { const [h, mi] = t.time.split(':').map(Number); const s = ds + (h * 60 + mi) * 60_000; return { task: t, s, e2: Math.min(s + (t.dur || 60) * 60_000, de) }; });
     const marks = alarmTasks.map((t) => ({ t, s: t.alarmAt }));
+    // Habitudes prévues ce jour-là, à chacune de leurs heures : un petit bloc de 30 min à cocher
+    const hblocks = [];
+    for (const h of dayHabits) (h.times || []).forEach((tm, i) => { const [hh, mm] = tm.split(':').map(Number); if (Number.isNaN(hh)) return; const s = ds + (hh * 60 + (mm || 0)) * 60_000; hblocks.push({ hab: h, i, tm, s, e2: Math.min(s + 30 * 60_000, de) }); });
     const hr = (ms) => (ms - ds) / 3_600_000;
-    const from = Math.min(7, ...timed.map((e) => Math.floor(hr(e.s))), ...blocks.map((e) => Math.floor(hr(e.s))), ...marks.map((x) => Math.floor(hr(x.s))));
-    const to = Math.max(22, ...timed.map((e) => Math.ceil(hr(e.e2))), ...blocks.map((e) => Math.ceil(hr(e.e2))), ...marks.map((x) => Math.ceil(hr(x.s)) + 1));
+    const from = Math.min(7, ...timed.map((e) => Math.floor(hr(e.s))), ...blocks.map((e) => Math.floor(hr(e.s))), ...hblocks.map((e) => Math.floor(hr(e.s))), ...marks.map((x) => Math.floor(hr(x.s))));
+    const to = Math.max(22, ...timed.map((e) => Math.ceil(hr(e.e2))), ...blocks.map((e) => Math.ceil(hr(e.e2))), ...hblocks.map((e) => Math.ceil(hr(e.e2))), ...marks.map((x) => Math.ceil(hr(x.s)) + 1));
     gridFrom = from;
     // Colonnes pour les chevauchements
-    const laid = [...timed, ...blocks].sort((a, b) => a.s - b.s || b.e2 - a.e2);
+    const laid = [...timed, ...blocks, ...hblocks].sort((a, b) => a.s - b.s || b.e2 - a.e2);
     let group = [], groupEnd = 0;
     const flush = () => { const n = Math.max(...group.map((e) => e.col)) + 1; group.forEach((e) => (e.cols = n)); group = []; };
     for (const e of laid) {
@@ -2049,6 +2076,11 @@ async function renderDay(arg) {
         return `<div class="dayv-task ${t.done ? 'done' : ''} ${h < 40 ? 'short' : ''} ${h < 28 ? 'tiny' : ''}" data-tid="${t.id}" style="top:${top(b.s)}px;height:${h - 2}px;left:calc(56px + (100% - 60px) * ${b.col} / ${b.cols});width:calc((100% - 60px) / ${b.cols} - 4px)" title="Glisser pour changer l’heure · clic pour ouvrir">
           <input type="checkbox" class="dvt-cb" ${t.done ? 'checked' : ''} aria-label="Mission accomplie : ${esc(t.title)}"><span class="ev-title">✅ ${esc(t.title)}</span><span class="ev-time">${esc(timeLabel(t))}</span><button type="button" class="dvt-x" aria-label="Retirer « ${esc(t.title)} » de l’horaire" title="Retirer de l’horaire (la mission reste dans la liste)">×</button></div>`;
       }).join('')
+      + hblocks.map((b) => {
+        const h = Math.max(top(b.e2) - top(b.s), 24), done = habits.countOn(b.hab, k) > b.i;
+        return `<div class="dayv-habit ${done ? 'done' : ''} ${h < 40 ? 'short' : ''}" style="top:${top(b.s)}px;height:${h - 2}px;left:calc(56px + (100% - 60px) * ${b.col} / ${b.cols});width:calc((100% - 60px) / ${b.cols} - 4px)" title="Habitude${(b.hab.times || []).length > 1 ? ` (${b.i + 1}/${b.hab.times.length})` : ''}">
+          <input type="checkbox" class="dvh-cb" data-hab="${b.hab.id}" data-i="${b.i}" ${done ? 'checked' : ''} aria-label="Habitude faite : ${esc(b.hab.name)}"><span class="ev-title">${esc(b.hab.emoji || '🔁')} ${esc(b.hab.name)}</span><span class="ev-time">🔁 ${esc(b.tm)}</span></div>`;
+      }).join('')
       + marks.map(({ t, s }) => `<a class="dayv-alarm" href="#/missions" style="top:${top(s) - 11}px" title="Alarme de mission">⏰ ${U.fmtTime(new Date(s))} · ${esc(t.title)}</a>`).join('')
       + (isToday && hr(now) >= from && hr(now) <= to ? `<div class="dayv-now" style="top:${top(now)}px"></div>` : '');
     const ad = $('.dayv-allday');
@@ -2056,6 +2088,14 @@ async function renderDay(arg) {
     ad.innerHTML = allDay.map((e) => evItem(e, true)).join('');
     bindEvents($('.dayv-cal'), list, drawEvents);
     $$('.dayv-slot').forEach((b) => (b.onclick = () => hourMenu(+b.dataset.h)));
+    // Habitude cochée sur l'horaire : la n-ième heure compte pour la n-ième fois de la journée
+    $$('.dvh-cb').forEach((cb) => (cb.onchange = async () => {
+      const id = cb.dataset.hab, i = Number(cb.dataset.i);
+      const c = habits.countOn(await db.get('habits', id), k);
+      await habits.setCount(id, k, cb.checked ? Math.max(c, i + 1) : Math.min(c, i));
+      await loadDayHabits();
+      redrawDay();
+    }));
     // Blocs de mission : case = accomplie ; glisser = changer l'heure (par quart d'heure) ; clic = ouvrir la mission
     $$('.dayv-task').forEach((el) => {
       const id = el.dataset.tid;
@@ -2171,6 +2211,8 @@ async function renderDay(arg) {
     e.target.t.value = '';
     drawTasks();
   };
+  await loadDayHabits();
+  drawHabits();
   await drawTasks();
   drawEvents();
 }
@@ -3999,7 +4041,7 @@ if (!APP.demo) gcal.preload();
   habits.start(() => {
     const route = location.hash.replace(/^#\/?/, '').split('/')[0] || 'today';
     if (route === 'today') refreshToday();
-    else if ((route === 'habits' || route === 'hero') && !$('#modal-root').children.length) router();
+    else if (['habits', 'hero', 'day'].includes(route) && !$('#modal-root').children.length) router();
   });
   // Captures d'écran → Cerveau : proposées quand tu reviens dans l'app (presse-papiers et dossier des captures)
   if (!APP.demo) shots.start({

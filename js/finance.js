@@ -14,6 +14,7 @@ import * as U from './util.js';
 import * as gcal from './gcal.js';
 import { showUndo } from './tasks.js';
 import * as livre from './livre-or.js';
+import * as paystub from './paystub.js';
 
 const { esc } = U;
 
@@ -385,7 +386,7 @@ export async function renderPage(ctx, arg) {
         <button class="btn icon" id="fi-next" ${month >= curMonth() ? 'disabled' : ''} aria-label="Mois suivant">›</button>
       </div>` : ''}
     </div>
-    ${hasData || shop ? '<div id="fi-body"></div>' : emptyState()}
+    ${hasData || shop || (tab === 'budget' && budgetView === 'semaine') ? '<div id="fi-body"></div>' : emptyState()}
     <div class="fi-drop" id="fi-drop" hidden><b>Dépose tes relevés .csv ici</b></div>`;
 
   const $ = (s) => view.querySelector(s), $$ = (s) => [...view.querySelectorAll(s)];
@@ -430,7 +431,7 @@ export async function renderPage(ctx, arg) {
   if (tab === 'abos') return drawSubs(ctx, body, all);
   if (tab === 'livre') { body.addEventListener('lo-refresh', () => renderPage(ctx)); return livre.draw(ctx, body, all); }
   if (shop) return drawShopping(ctx, body);
-  if (!hasData) return;
+  if (!hasData && !(tab === 'budget' && budgetView === 'semaine')) return; // la semaine peut venir d'un talon de paie seul
   $('#fi-prev')?.addEventListener('click', () => { month = monthsBack(month, 1); renderPage(ctx); });
   $('#fi-next')?.addEventListener('click', () => { month = monthsBack(month, -1); renderPage(ctx); });
   if (tab === 'budget') drawBudget(ctx, body, all, budget);
@@ -1275,7 +1276,7 @@ const budgetSwitch = () => `<div class="seg fi-bview" role="tablist" aria-label=
   <button role="tab" data-bv="mois" class="${budgetView === 'mois' ? 'on' : ''}" aria-selected="${budgetView === 'mois'}">📆 Mois</button>
   <button role="tab" data-bv="semaine" class="${budgetView === 'semaine' ? 'on' : ''}" aria-selected="${budgetView === 'semaine'}">🗓 Semaine</button></div>`;
 
-function drawBudgetWeek(ctx, el, all, budget) {
+async function drawBudgetWeek(ctx, el, all, budget) {
   bwStart ||= U.startOfWeek(new Date());
   const ws = U.iso(bwStart), we = U.iso(U.addDays(bwStart, 7));
   const today = U.iso(new Date());
@@ -1283,7 +1284,22 @@ function drawBudgetWeek(ctx, el, all, budget) {
   const W = 12 / 52;
   const cats = budget.cats || {};
   const weekBudget = Object.fromEntries(Object.entries(cats).map(([k, v]) => [k, (Number(v) || 0) * W]));
-  const totalBudget = Object.values(weekBudget).reduce((a, b) => a + b, 0);
+  // Talon de paie de la semaine : sa paie nette, moins les paiements « À venir » d'ici la prochaine paie, devient le budget
+  const stub = await paystub.forWeek(ws, we);
+  let due = [], dueTotal = 0;
+  if (stub) {
+    const nextPay = U.iso(U.addDays(U.parseISO(stub.payDate), 6));
+    for (const x of (await upLoad()).filter((u) => !u.del && Number(u.amount))) {
+      for (const d of occurrences(x, stub.payDate, nextPay)) {
+        // Déjà dans les relevés (même nom, à 3 jours près) : compté dans les dépenses, pas une deuxième fois ici
+        const paid = all.some((t) => t.kind === 'depense' && sameName(t.merchant, x.name) && Math.abs(U.parseISO(t.date) - U.parseISO(d)) <= 3 * 864e5);
+        due.push({ name: x.name, date: d, amount: Number(x.amount), paid });
+        if (!paid) dueTotal += Number(x.amount);
+      }
+    }
+    due.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  const totalBudget = stub ? Math.max(0, stub.net - dueTotal) : Object.values(weekBudget).reduce((a, b) => a + b, 0);
   // Dépenses de la semaine, par catégorie et par jour
   const spent = {}, perDay = Array(7).fill(0);
   let total = 0;
@@ -1314,7 +1330,7 @@ function drawBudgetWeek(ctx, el, all, budget) {
         <button class="btn icon" id="bw-next" ${thisWeek ? 'disabled' : ''} aria-label="Semaine suivante">›</button></span></div>
       ${totalBudget ? `<div class="fi-plan-top">
         <div class="kpi"><b>${$$$(total, true)}</b><span>dépensé cette semaine</span></div>
-        <div class="kpi"><b>${$$$(totalBudget, true)}</b><span>budget de la semaine</span></div>
+        <div class="kpi"><b>${$$$(totalBudget, true)}</b><span>${stub ? 'paie nette moins les paiements à venir' : 'budget de la semaine'}</span></div>
         <div class="kpi ${left < 0 ? 'bad' : 'ok'}"><b>${left < 0 ? '−' : ''}${$$$(Math.abs(left), true)}</b><span>${left < 0 ? 'de dépassement' : 'qui reste'}</span></div>
         ${thisWeek && left > 0 ? `<div class="kpi"><b>${$$$(left / daysLeft, true)}</b><span>par jour jusqu’à dimanche</span></div>` : ''}
       </div>
@@ -1324,6 +1340,7 @@ function drawBudgetWeek(ctx, el, all, budget) {
         <span class="fi-day-v">${v ? $$$(v, true) : ''}</span><span class="fi-day-bar"><i class="${totalBudget && v > totalBudget / 7 ? 'over' : ''}" style="height:${(v / maxDay) * 100}%"></i></span><small>${dayNames[i]}</small></div>`; }).join('')}</div>
       ${totalBudget ? `<p class="hint muted" style="margin:6px 0 0">Budget moyen par jour : ${$$$(totalBudget / 7, true)} · en rouge, les jours au-dessus.</p>` : ''}
     </section>
+    ${payCard(stub, due, dueTotal)}
     ${ids.length ? `<section class="card"><div class="card-head"><h2>Par catégorie</h2><span class="muted">dépensé / budget de la semaine</span></div>
       <div class="fi-wk-rows">${ids.map((r) => { const p = r.b ? (r.s / r.b) * 100 : 100; return `<div class="fi-wk-row">
         <span class="fi-wk-name">${r.emoji} ${esc(r.name)}</span>
@@ -1335,6 +1352,54 @@ function drawBudgetWeek(ctx, el, all, budget) {
   el.querySelector('#bw-prev').onclick = () => { bwStart = U.addDays(bwStart, -7); drawBudgetWeek(ctx, el, all, budget); };
   el.querySelector('#bw-next').onclick = () => { bwStart = U.addDays(bwStart, 7); drawBudgetWeek(ctx, el, all, budget); };
   el.querySelector('#bw-now')?.addEventListener('click', () => { bwStart = U.startOfWeek(new Date()); drawBudgetWeek(ctx, el, all, budget); });
+  // Importer un talon de paie (PDF) : la semaine de sa paie s'affiche aussitôt
+  const inp = el.querySelector('#pay-file');
+  el.querySelector('#pay-import')?.addEventListener('click', () => inp.click());
+  inp?.addEventListener('change', async () => {
+    const f = inp.files?.[0];
+    inp.value = '';
+    if (!f) return;
+    try {
+      const s = await paystub.importFile(f);
+      bwStart = U.startOfWeek(U.parseISO(s.payDate));
+      ctx.toast(`💵 Talon importé : paie nette de ${$$$(s.net)} le ${U.fmtShort(U.parseISO(s.payDate))}`);
+      drawBudgetWeek(ctx, el, all, budget);
+    } catch (e) { ctx.toast('⚠ ' + (e.message || 'Talon illisible')); }
+  });
+  el.querySelector('#pay-del')?.addEventListener('click', async () => {
+    if (!(await ctx.confirmBox('Retirer ce talon de paie ? La semaine reprendra le budget mensuel.'))) return;
+    await paystub.remove(stub.id);
+    drawBudgetWeek(ctx, el, all, budget);
+  });
+}
+
+/** Carte « Paie de la semaine » : résumé du talon, paiements à déduire d'ici la prochaine paie, ce qui reste. */
+function payCard(stub, due, dueTotal) {
+  const file = '<input type="file" id="pay-file" accept="application/pdf,.pdf" hidden>';
+  if (!stub) {
+    return `<section class="card fi-pay"><div class="card-head"><h2>💵 Paie de la semaine</h2>
+      <button class="btn" id="pay-import">📄 Importer un talon de paie (PDF)</button>${file}</div>
+      <p class="empty-sm" style="padding:0 16px 16px">Aucun talon pour cette semaine. Importe ton talon de paie : sa paie nette devient ton budget de la semaine, moins les paiements 📅 À venir d’ici la prochaine paie.</p></section>`;
+  }
+  const line = (r) => `<li><span>${esc(r.label)}</span><b>${$$$(r.amount)}</b></li>`;
+  const left = stub.net - dueTotal;
+  return `<section class="card fi-pay">
+    <div class="card-head"><h2>💵 Paie du ${U.fmtShort(U.parseISO(stub.payDate))}</h2>
+      <span class="fi-pay-acts"><button class="btn sm" id="pay-import" title="Importer un autre talon (PDF)">📄 Importer</button><button class="btn sm" id="pay-del" aria-label="Retirer ce talon" title="Retirer ce talon">×</button>${file}</span></div>
+    ${stub.from && stub.to ? `<p class="muted fi-pay-period">Période du ${U.fmtShort(U.parseISO(stub.from))} au ${U.fmtShort(U.parseISO(stub.to))}${stub.hours ? ` · ${String(stub.hours).replace('.', ',')} h` : ''}</p>` : ''}
+    <div class="fi-pay-sum">
+      ${stub.gross != null ? `<div><small>Salaire brut</small><b>${$$$(stub.gross)}</b></div>` : ''}
+      ${stub.deductions != null ? `<div><small>Retenues</small><b class="neg">−${$$$(stub.deductions)}</b></div>` : ''}
+      <div class="net"><small>Paie nette</small><b>${$$$(stub.net)}</b></div>
+    </div>
+    ${stub.incomes?.length || stub.cuts?.length ? `<details class="fi-pay-det"><summary>Détail du talon</summary>
+      ${stub.incomes?.length ? `<h3>Revenus</h3><ul>${stub.incomes.map(line).join('')}</ul>` : ''}
+      ${stub.cuts?.length ? `<h3>Retenues</h3><ul>${stub.cuts.map(line).join('')}</ul>` : ''}</details>` : ''}
+    <h3 class="fi-pay-h">À déduire de cette paie <small class="muted">paiements 📅 À venir d’ici la prochaine paie</small></h3>
+    ${due.length ? `<ul class="fi-pay-due">${due.map((x) => `<li class="${x.paid ? 'paid' : ''}"><span class="muted">${U.fmtShort(U.parseISO(x.date))}</span><span>${esc(x.name)}${x.paid ? ' <small class="muted">(déjà dans tes dépenses)</small>' : ''}</span><b>−${$$$(x.amount)}</b></li>`).join('')}</ul>`
+      : '<p class="empty-sm">Aucun paiement prévu d’ici la prochaine paie. <a href="#/finance/avenir">Ajouter dans 📅 À venir →</a></p>'}
+    <div class="fi-pay-left ${left < 0 ? 'bad' : ''}"><span>Reste à dépenser cette semaine</span><b>${left < 0 ? '−' : ''}${$$$(Math.abs(left))}</b></div>
+  </section>`;
 }
 
 function drawBudget(ctx, el, all, budget) {
