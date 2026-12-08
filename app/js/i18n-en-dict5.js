@@ -99,3 +99,5 @@ Object.assign(window.LP_EN, { "Argent": "Money", "Sam": "Sat", "Mar": "Tue", "Di
 window.LP_EN_RX.unshift([/^de plus que 🔑 achat\.\s+Elle est en tête dès la première année$/, 'more than 🔑 purchase. It leads from the very first year']);
 Object.assign(window.LP_EN, { "Jour": "Day", "Commun": "Common", "Séance": "Session", "ans": "years", "{n} ans": "{n} years", "an": "year", "Montréal": "Montreal", "Rive-Sud (Longueuil – Sainte-Julie) · {n} km": "South Shore · {n} km", "Ville de Montréal": "City of Montreal" });
 Object.assign(window.LP_EN, { "Ressources": "Resources", "Afficher ou cacher la section": "Show or hide the section" });
+window.LP_EN_RX.unshift([/^Habitude faite : (.+)$/, 'Habit done: $1'], [/^(\d+)\/(\d+) fois$/, '$1/$2 times']);
+Object.assign(window.LP_EN, { "Marquer comme fait": "Mark as done", "Décocher": "Uncheck", "Habitude": "Habit", "{n}/{n} fois": "{n}/{n} times" });

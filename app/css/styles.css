@@ -4013,3 +4013,22 @@ textarea.note-title { display: block; resize: none; overflow: hidden; min-height
 .tasks .t-subs input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border: 2px solid var(--muted); border-radius: 50%; background: transparent; cursor: pointer; flex: none; }
 .tasks .t-subs input[type="checkbox"]:checked { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
 .task .t-subs label.sub-cb { flex: none; min-height: 32px; } /* la case de l’étape ne s’étire pas (le texte restait centré) */
+
+/* Planificateur › Jour : habitudes sur l'horaire (blocs verts) et carte des habitudes du jour */
+.dayv-habit { position: absolute; z-index: 2; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 4px 8px 4px 30px; border-radius: 8px; border: 1px solid color-mix(in srgb, #10b981 55%, transparent); background: color-mix(in srgb, #10b981 16%, var(--surface)); color: var(--text); font-size: 13px; overflow: hidden; }
+.dayv-habit .ev-title { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dayv-habit .ev-time { font-size: 11.5px; color: var(--muted); }
+.dayv-habit .dvh-cb { position: absolute; left: 8px; top: 6px; margin: 0; width: 16px; height: 16px; cursor: pointer; accent-color: #10b981; }
+.dayv-habit.short { padding-top: 2px; padding-bottom: 2px; align-items: center; }
+.dayv-habit.short .dvh-cb { top: 4px; }
+.dayv-habit.short .ev-time { display: none; }
+.dayv-habit.done { opacity: .55; }
+.dayv-habit.done .ev-title { text-decoration: line-through; }
+.dayv-habits ul { list-style: none; margin: 0; padding: 0 0 4px; display: grid; gap: 4px; }
+.dayv-habits li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); }
+.dayv-habits li .dvh-name { flex: 1; min-width: 0; font-weight: 550; overflow-wrap: anywhere; }
+.dayv-habits li .dvh-name small { display: block; font-weight: 500; font-size: 12px; margin-top: 1px; }
+.dayv-habits li.done .dvh-name { color: var(--muted); text-decoration: line-through; }
+.dvh-bump { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); background: transparent; color: #fff; font-size: 12px; font-weight: 800; line-height: 1; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.dvh-bump:hover { border-color: #10b981; }
+.dvh-bump[aria-pressed="true"] { background: #10b981; border-color: #10b981; }
