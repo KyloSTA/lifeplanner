@@ -2019,7 +2019,9 @@ async function renderDay(arg) {
   const minToHM = (min) => { const r = Math.round(min / 15) * 15; return `${U.pad(Math.floor(r / 60))}:${U.pad(r % 60)}`; };
   // Habitudes prévues ce jour-là (sur l'horaire à leur heure, et toutes dans la carte à côté des missions)
   let dayHabits = [];
-  const loadDayHabits = async () => { dayHabits = (await habits.list()).filter((h) => habits.isDue(h, d)); };
+  // Ordre chronologique : première heure de la journée (celles sans heure à la fin)
+  const firstTime = (h) => [...(h.times || [])].sort()[0] || '99:99';
+  const loadDayHabits = async () => { dayHabits = (await habits.list()).filter((h) => habits.isDue(h, d)).sort((a, b) => firstTime(a).localeCompare(firstTime(b))); };
   const drawHabits = () => {
     const box = $('#dv-habits');
     if (!box) return;
