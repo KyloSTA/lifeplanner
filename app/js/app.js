@@ -741,6 +741,27 @@ async function taskCard(el, date) {
 const FOLD_KEY = 'lp.folded';
 const foldedSet = () => { try { return new Set(JSON.parse(localStorage.getItem(FOLD_KEY)) || []); } catch { return new Set(); } };
 const FOLD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+/** Bouton ⌄ « Réduire la carte » sur une carte précise (même réglage que les cartes d'Aujourd'hui). */
+function foldOne(card, key) {
+  const head = card?.querySelector('.card-head');
+  if (!head || head.querySelector(':scope > .fold-btn')) return;
+  card.classList.toggle('is-folded', foldedSet().has(key));
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'fold-btn';
+  b.innerHTML = FOLD_ICON;
+  const sync = () => { const f = card.classList.contains('is-folded'); b.title = f ? 'Déplier la carte' : 'Réduire la carte'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!f)); };
+  sync();
+  b.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const set = foldedSet(), on = !card.classList.contains('is-folded');
+    card.classList.toggle('is-folded', on);
+    on ? set.add(key) : set.delete(key);
+    try { localStorage.setItem(FOLD_KEY, JSON.stringify([...set])); } catch { /* ignore */ }
+    sync();
+  });
+  head.append(b);
+}
 function foldableCards(root) {
   if (!root) return;
   const keyOf = (card) => [...card.classList].find((c) => c.startsWith('t-')) || card.id;
@@ -2250,6 +2271,9 @@ async function renderDay(arg) {
     e.target.t.value = '';
     drawTasks();
   };
+  // Cartes de côté repliables (⌄), comme celles d'Aujourd'hui
+  foldOne($('#dv-tasks')?.closest('.card'), 'dv-missions');
+  foldOne($('.dayv-habits'), 'dv-habits');
   await loadDayHabits();
   drawHabits();
   await drawTasks();
