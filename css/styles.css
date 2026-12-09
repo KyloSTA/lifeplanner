@@ -4084,3 +4084,10 @@ textarea.note-title { display: block; resize: none; overflow: hidden; min-height
 .lw-btn:has(.ico-fav) { background: #fff; }
 .lw-btn:has(.ico-fav) .ico-letter { color: transparent; }
 .lw-btn .ico-fav { position: absolute; inset: 22%; width: 56%; height: 56%; border-radius: 4px; object-fit: contain; }
+
+/* Cellules de mission : pastilles en entier (Urgente, Prioritaire, objectif, étapes) même dans une colonne étroite.
+   ✕ et ⋮⋮ restent en haut à droite, à la hauteur du titre ; les pastilles passent dessous, sur toute la largeur. */
+.tasks > .task > .task-row { align-items: flex-start; }
+.tasks > .task > .task-row > .t-del, .tasks > .task > .task-row > .t-drag { margin-top: 6px; }
+.tasks > .task .t-chips { padding-left: 0; margin-right: -68px; }
+.tasks > .task .t-chips .chip { max-width: none; overflow: visible; }
