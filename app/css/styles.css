@@ -4078,3 +4078,9 @@ textarea.note-title { display: block; resize: none; overflow: hidden; min-height
 .dayv-sum .dvs-now b, .dayv-sum .dvs-next b { color: var(--accent); text-transform: uppercase; font-size: 10.5px; letter-spacing: .06em; }
 .dayv-sum .ok b { color: #10b981; }
 @media (max-width: 600px) { .dayv-grid.has-hab { --hab-w: 42%; } }
+
+/* Bulles des fenêtres du Lanceur (à côté de la loupe) : l'icône du site reste dans sa bulle (elle débordait sur le ＋) */
+.lw-btn { position: relative; flex: none; }
+.lw-btn:has(.ico-fav) { background: #fff; }
+.lw-btn:has(.ico-fav) .ico-letter { color: transparent; }
+.lw-btn .ico-fav { position: absolute; inset: 22%; width: 56%; height: 56%; border-radius: 4px; object-fit: contain; }
