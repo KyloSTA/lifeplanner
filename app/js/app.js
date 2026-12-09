@@ -526,6 +526,7 @@ async function router() {
   const navName = NAV_PARENT[name] || (routes[name] ? name : 'today');
   $$('#rail a').forEach((a) => a.classList.toggle('active', a.dataset.route === navName));
   $('#brand-launch')?.classList.toggle('active', name === 'launcher');
+  $('#brand-news')?.classList.toggle('active', name === 'news');
   $('#brand-logo')?.classList.toggle('active', navName === 'today');
   // Sur cellulaire, « Plus » s'allume quand la page ouverte est dans son menu
   $('#rail-more')?.classList.toggle('active', !!$('#rail a.active.nav-extra, #rail a.active[data-route="settings"], #rail a.active[data-route="hero"], #rail .brand-ico.active'));
