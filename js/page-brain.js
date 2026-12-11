@@ -103,6 +103,48 @@ async function enrichLink(n) {
   return changed;
 }
 
+/**
+ * Capture d'une idée dans le Cerveau (« À classer ») — la même pour la Capture rapide du Cerveau et l'Ajout rapide (＋).
+ * Un lien seul sur la 1re ligne devient une carte lien : titre tiré de l'adresse tout de suite, puis le vrai titre et
+ * la vignette de la page (Facebook : son titre et son image). ids / dms : photos et documents déjà enregistrés.
+ * after(note) est rappelé quand la vignette du lien arrive.
+ */
+export async function captureNote(text, { ids = [], dms = [], after } = {}) {
+  const v = String(text || '').trim();
+  const lines = v.split('\n');
+  let title = v ? lines.shift().trim()
+    : ids.length ? `📷 Image du ${U.fmtShort(new Date())} à ${U.fmtTime(new Date())}` : dms.length ? `📎 ${dms[0].name.replace(/\.[^.]+$/, '')}` : 'Note';
+  let body = lines.join('\n').trim();
+  if (title.length > 80) { body = (title + '\n' + body).trim(); title = title.slice(0, 60).trim() + '…'; }
+  // Lien Facebook : son titre et sa vignette (titre tiré de l'adresse si la page n'est pas publique)
+  const fb = linkmeta.facebookUrl(v);
+  let fbSource = null;
+  if (fb) {
+    const meta = await linkmeta.facebookMeta(fb);
+    if (title.replace(fb, '').trim() === '') { // la 1re ligne n'était que le lien : il passe dans le contenu
+      title = meta.title || linkmeta.facebookLabel(fb);
+      if (title.length > 80) title = title.slice(0, 78).trim() + '…';
+      body = [fb, body].filter(Boolean).join('\n');
+    }
+    fbSource = { kind: 'facebook', url: fb, label: linkmeta.facebookLabel(fb), ...(meta.img ? { img: meta.img } : {}) };
+  }
+  // Autre lien seul sur la 1re ligne : un titre compris à partir de l'adresse tout de suite, puis le vrai titre et la vignette de la page
+  const link = !fb && linkmeta.anyUrl(v);
+  const isLink = link && title.replace(link, '').trim() === '';
+  if (isLink) {
+    title = linkmeta.urlLabel(link).slice(0, 80);
+    body = [link, body].filter(Boolean).join('\n');
+  }
+  body = [body, ...ids.map(images.refLine), ...dms.map(docs.refLine)].filter(Boolean).join('\n');
+  const n = await brain.createNote({ title, body, type: 'idee', inbox: true });
+  n.captured = true;
+  if (fbSource) n.source = fbSource;
+  if (isLink) n.source = { kind: 'link', url: link, label: linkmeta.siteName(link) };
+  await brain.saveNote(n, { touch: false });
+  if (isLink) enrichLink(n).then((ok) => ok && after?.(n)).catch(() => {});
+  return n;
+}
+
 /** Notes déjà capturées dont le titre n'est qu'une adresse : on les complète (quelques-unes à la fois). */
 let linkFixRunning = false;
 async function fixOldLinks(all, redraw) {
@@ -181,37 +223,7 @@ function bindCapture(form, after) {
         if (f.doc) dms.push(await docs.save(f.blob));
         else ids.push(await images.save(f.blob));
       }
-      const lines = v.split('\n');
-      let title = v ? lines.shift().trim()
-        : ids.length ? `📷 Image du ${U.fmtShort(new Date())} à ${U.fmtTime(new Date())}` : `📎 ${dms[0].name.replace(/\.[^.]+$/, '')}`;
-      let body = lines.join('\n').trim();
-      if (title.length > 80) { body = (title + '\n' + body).trim(); title = title.slice(0, 60).trim() + '…'; }
-      // Lien Facebook : son titre et sa vignette (titre tiré de l'adresse si la page n'est pas publique)
-      const fb = linkmeta.facebookUrl(v);
-      let fbSource = null;
-      if (fb) {
-        const meta = await linkmeta.facebookMeta(fb);
-        if (title.replace(fb, '').trim() === '') { // la 1re ligne n'était que le lien : il passe dans le contenu
-          title = meta.title || linkmeta.facebookLabel(fb);
-          if (title.length > 80) title = title.slice(0, 78).trim() + '…';
-          body = [fb, body].filter(Boolean).join('\n');
-        }
-        fbSource = { kind: 'facebook', url: fb, label: linkmeta.facebookLabel(fb), ...(meta.img ? { img: meta.img } : {}) };
-      }
-      // Autre lien seul sur la 1re ligne : un titre compris à partir de l'adresse tout de suite, puis le vrai titre et la vignette de la page
-      const link = !fb && linkmeta.anyUrl(v);
-      const isLink = link && title.replace(link, '').trim() === '';
-      if (isLink) {
-        title = linkmeta.urlLabel(link).slice(0, 80);
-        body = [link, body].filter(Boolean).join('\n');
-      }
-      body = [body, ...ids.map(images.refLine), ...dms.map(docs.refLine)].filter(Boolean).join('\n');
-      const n = await brain.createNote({ title, body, type: 'idee', inbox: true });
-      n.captured = true;
-      if (fbSource) n.source = fbSource;
-      if (isLink) n.source = { kind: 'link', url: link, label: linkmeta.siteName(link) };
-      await brain.saveNote(n, { touch: false });
-      if (isLink) enrichLink(n).then((ok) => ok && after?.(n)).catch(() => {});
+      const n = await captureNote(v, { ids, dms, after });
       files.forEach((f) => URL.revokeObjectURL(f.url));
       files = [];
       form.t.value = '';
