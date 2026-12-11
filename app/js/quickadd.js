@@ -47,6 +47,7 @@ export function guess(text) {
   if (NOTE_RE.test(t)) return 'note';
   if (AMOUNT_RE.test(t)) return 'expense';
   if (t.includes('\n') || t.length > 140) return 'note';
+  if (/^https?:\/\/\S+$/i.test(t)) return 'note'; // un lien seul : une note lien dans le Cerveau
   return 'task';
 }
 

@@ -44,7 +44,7 @@ import * as mdnotes from './mdnotes.js';
 import * as epicerie from './epicerie.js';
 import * as muse from './muse.js';
 const MUSE_TODAY = false; // carte Muse dans Aujourd'hui : cachée jusqu'à ce que la fonction soit complète
-import { bindCapture, brainState, captureForm, evoCard, renderBrain, renderNote } from './page-brain.js';
+import { bindCapture, brainState, captureForm, captureNote, evoCard, renderBrain, renderNote } from './page-brain.js';
 
 const { esc, iso, cap } = U;
 const $ = (s, r = document) => r.querySelector(s);
@@ -213,7 +213,10 @@ function openQuickAdd(prefill = '', type = null) {
           if (pics.length) { const mt = await db.get('tasks', t.id); if (mt) { mt.images = [...(mt.images || []), ...pics]; await db.put('tasks', mt); } }
           msg = `✅ Mission « ${p.title} » ajoutée${ph} (${fmtDay(p.date, p.word)})`; route = ['today', 'missions', 'week', 'month'];
         } else if (p.type === 'note') {
-          if (pics.length) {
+          // Un lien : même capture que dans le Cerveau (titre de la page, vignette, carte lien), photos jointes comprises
+          if (linkmeta.anyUrl(p.text)) {
+            await captureNote(p.text, { ids: pics, after: () => { if ((location.hash.replace(/^#\/?/, '').split('/')[0] || 'today') === 'brain' && !$('#modal-root').children.length) router(); } });
+          } else if (pics.length) {
             // Petit titre (sinon « Photo du … ») ; le texte au complet + les photos = contenu
             const txt = p.text.trim();
             const title = brain.shortTitle(txt) || `Photo du ${U.fmtShort(new Date())}`;
