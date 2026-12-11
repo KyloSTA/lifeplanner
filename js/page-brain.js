@@ -145,18 +145,42 @@ export async function captureNote(text, { ids = [], dms = [], after } = {}) {
   return n;
 }
 
-/** Notes déjà capturées dont le titre n'est qu'une adresse : on les complète (quelques-unes à la fois). */
+/**
+ * Notes déjà dans le Cerveau qui ne sont qu'un lien, mais pas encore une carte lien : on les complète comme une
+ * nouvelle capture (titre de la page, vignette ; Facebook : son titre et son image). Deux cas :
+ *  - le titre est l'adresse elle-même (anciennes captures) ;
+ *  - le titre est vide et le contenu commence par l'adresse seule (liens ajoutés avec l'Ajout rapide avant la v265).
+ * Un titre écrit à la main n'est jamais remplacé. Plusieurs à la fois, puis la page se redessine (et continue s'il en reste).
+ */
+const urlOnly = (s) => /^https?:\/\/\S+$/.test((s || '').trim());
+const firstLine = (b) => ((b || '').split('\n').find((l) => l.trim()) || '').trim();
+const linkOf = (n) => (urlOnly(n.title) ? n.title.trim() : !(n.title || '').trim() && urlOnly(firstLine(n.body)) ? firstLine(n.body) : '').replace(/[.,;:!?…]+$/, '');
 let linkFixRunning = false;
 async function fixOldLinks(all, redraw) {
   if (linkFixRunning) return;
-  const todo = all.filter((n) => !n.source && /^https?:\/\/\S+$/.test((n.title || '').trim()) && !linkmeta.facebookUrl(n.title)).slice(0, 6);
-  if (!todo.length) return;
+  const todo = all.filter((n) => !n.source && linkOf(n)).slice(0, 25);
+  // Liens dont le titre et la vignette n'ont jamais pu être lus (service indisponible) : nouvel essai, 3 fois au plus
+  const retry = all.filter((n) => n.source?.kind === 'link' && !n.source.checked && (n.source.tries || 0) < 3).slice(0, 10);
+  if (!todo.length && !retry.length) return;
   linkFixRunning = true;
   try {
+    for (const n of retry) {
+      n.source = { ...n.source, tries: (n.source.tries || 0) + 1 };
+      await brain.saveNote(n, { touch: false });
+      await enrichLink(n).catch(() => {});
+    }
     for (const n of todo) {
-      const url = n.title.trim().replace(/[.,;:!?…]+$/, '');
-      n.title = linkmeta.urlLabel(url).slice(0, 80);
+      const url = linkOf(n);
       if (!(n.body || '').includes(url)) n.body = [url, n.body].filter(Boolean).join('\n');
+      const fb = linkmeta.facebookUrl(url);
+      if (fb) {
+        const meta = await linkmeta.facebookMeta(fb).catch(() => ({}));
+        n.title = (meta.title || linkmeta.facebookLabel(fb)).slice(0, 80);
+        n.source = { kind: 'facebook', url: fb, label: linkmeta.facebookLabel(fb), ...(meta.img ? { img: meta.img } : {}) };
+        await brain.saveNote(n, { touch: false });
+        continue;
+      }
+      n.title = linkmeta.urlLabel(url).slice(0, 80);
       n.source = { kind: 'link', url, label: linkmeta.siteName(url) };
       await brain.saveNote(n, { touch: false });
       await enrichLink(n).catch(() => {});
