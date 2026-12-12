@@ -12,10 +12,10 @@ import * as stocks from './stocks.js';
 
 const { esc } = U;
 // cat : la section (onglet) de la source
-export const SECTIONS = [['general', '📰 Actualités'], ['tech', '💻 Tech'], ['inter', '🌍 International'], ['business', '💼 Business'],
+export const SECTIONS = [['general', '📰 Actualités'], ['tech', '💻 Tech'], ['inter', '🌍 International'], ['business', '💼 Business'], ['construction', '🏗️ Construction'],
   ['finance', '💰 Finance'], ['bourse', '📈 Bourse'], ['arts', '🎭 Art & Spectacle'], ['sports', '⚽ Sports'], ['lnh', '🏒 LNH'], ['media', '🍿 Média']];
 const FEED_SECTIONS = SECTIONS.filter(([k]) => k !== 'media'); // Média n'a pas de fils RSS
-const SECTION_TAGS = { lnh: '#lnh #hockey', tech: '#tech', inter: '#international', business: '#business', finance: '#finance', bourse: '#bourse', arts: '#culture', sports: '#sports' };
+const SECTION_TAGS = { construction: '#construction', lnh: '#lnh #hockey', tech: '#tech', inter: '#international', business: '#business', finance: '#finance', bourse: '#bourse', arts: '#culture', sports: '#sports' };
 export const DEFAULT_FEEDS = [
   { id: 'rc', cat: 'general', name: 'Radio-Canada', url: 'https://ici.radio-canada.ca/info/rss/info/a-la-une', color: '#e11d48', on: true },
   { id: 'devoir', cat: 'general', name: 'Le Devoir', url: 'https://www.ledevoir.com/rss/manchettes.xml', color: '#94a3b8', on: true },
@@ -34,6 +34,9 @@ export const DEFAULT_FEEDS = [
   { id: 'rc-eco', cat: 'business', name: 'Radio-Canada Économie', url: 'https://ici.radio-canada.ca/info/rss/info/economie/en-continu', color: '#e11d48', on: true },
   { id: 'presse-affaires', cat: 'business', name: 'La Presse Affaires', url: 'https://www.lapresse.ca/affaires/rss', color: '#0c4a6e', on: true },
   { id: 'devoir-eco', cat: 'business', name: 'Le Devoir Économie', url: 'https://www.ledevoir.com/rss/section/economie.xml', color: '#94a3b8', on: true },
+  // Construction (Québec) : l'industrie, les chantiers, et les nouvelles de la CCQ, de la RBQ et de l'APCHQ
+  { id: 'gnews-construction', cat: 'construction', name: 'Google Actualités Construction', url: 'https://news.google.com/rss/search?q=%22industrie+de+la+construction%22+OR+chantier+Qu%C3%A9bec&hl=fr-CA&gl=CA&ceid=CA:fr', color: '#f59e0b', on: true },
+  { id: 'gnews-ccq', cat: 'construction', name: 'Google Actualités CCQ · RBQ · APCHQ', url: 'https://news.google.com/rss/search?q=CCQ+OR+RBQ+OR+APCHQ+OR+%22Commission+de+la+construction%22&hl=fr-CA&gl=CA&ceid=CA:fr', color: '#16a34a', on: true },
   // Finance (finances personnelles, placements)
   { id: 'jdm-argent', cat: 'finance', name: 'Journal de Montréal Argent', url: 'https://www.journaldemontreal.com/argent/rss.xml', color: '#f97316', on: true },
   { id: 'presse-finances', cat: 'finance', name: 'La Presse Finances personnelles', url: 'https://www.lapresse.ca/affaires/finances-personnelles/rss', color: '#0c4a6e', on: true },
