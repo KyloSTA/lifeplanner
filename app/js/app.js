@@ -423,6 +423,13 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   location.hash = '#/launcher';
 });
+// Touche O : ouvre les Objectifs (mêmes exceptions que la touche N)
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.key !== 'o' && e.key !== 'O')) return;
+  if (e.target.closest?.('input, textarea, select, [contenteditable], canvas') || document.body.classList.contains('ink-mode') || $('#modal-root').children.length) return;
+  e.preventDefault();
+  location.hash = '#/goals';
+});
 // Touche É : ouvre la recherche (comme Ctrl + K), mêmes exceptions que la touche N
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || (e.key !== 'é' && e.key !== 'É')) return;
