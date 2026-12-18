@@ -38,12 +38,14 @@ export const CATS = [
   ['animaux', '🐾', 'Animaux', '#84cc16'],
   ['logement', '🏠', 'Logement', '#64748b'],
   ['personnes', '🤝', 'Virements à des proches', '#06b6d4'],
+  ['crypto', '🪙', 'Envoyé vers Crypto', '#f43f5e'],
   ['autre', '❔', 'Autres dépenses', '#94a3b8'],
 ];
 export const INCOME_CATS = [
   ['salaire', '💼', 'Salaire', '#16a34a'],
   ['recu', '📥', 'Reçu de proches', '#0ea5e9'],
   ['interets', '💰', 'Intérêts et remboursements', '#eab308'],
+  ['crypto-in', '🪙', 'Revenu de Crypto', '#f43f5e'],
   ['revenu-autre', '➕', 'Autres revenus', '#94a3b8'],
 ];
 const ALL = Object.fromEntries([...CATS, ...INCOME_CATS, ['transfert', '🔄', 'Transfert entre comptes', '#94a3b8']].map(([id, e, n, c]) => [id, { id, emoji: e, name: n, color: c }]));
@@ -101,6 +103,7 @@ function displayName(s = '') {
 const autoCat = (key) => { const k = key.replace(/-/g, ' '); return RULES.find(([re]) => re.test(k) || re.test(key))?.[1] || 'autre'; };
 /** Catégorie par défaut d'une dépense : ta règle pour ce marchand, sinon le classement automatique. */
 function defaultCat(t, rules) {
+  if (t.key === 'crypto' && t.src === 'cheques') return 'crypto'; // argent envoyé vers le compte Crypto (voir fromCheques)
   if (rules?.[t.key]) return rules[t.key];
   const c = autoCat(t.key);
   return t.etr && c === 'autre' ? 'personnes' : c; // virement Interac à quelqu'un : « Virements à des proches »
@@ -153,13 +156,25 @@ const shortAcct = (n = '') => (n ? '••' + String(n).slice(-3) : '');
 /** Relevé du compte chèques (et carte prépayée). */
 function fromCheques(rows) {
   const out = [];
+  // Transfert interne entre tes propres comptes chèques (ex. 🌱 Avenir, ❤️ Family) : il apparaît des deux côtés du
+  // relevé, à la même seconde, avec le montant opposé. Un transfert interne SANS contrepartie va vers (ou vient d')
+  // un compte qui n'est pas dans ce relevé : le compte Crypto. Celui-là est de l'argent qui sort ou qui entre vraiment.
+  const sideKey = (r, v) => `${r.transaction_date}|${r.transaction_time}|${Math.round(v * 100)}`;
+  const sides = new Set(rows.filter((r) => /internal transfer|transfert interne/i.test(r.transaction_type || '')).map((r) => sideKey(r, money(r.amount))));
+  const paired = (r, v) => sides.has(sideKey(r, -v));
   for (const r of rows) {
     if (/cancel|annul|fail|refus/i.test(r.status)) continue;
     const amount = money(r.amount);
     if (!amount || !r.transaction_date) continue;
     const type = r.transaction_type || '', sub = r.transaction_sub_type || '';
     const t = { src: 'cheques', rawName: r.payee || type, date: r.transaction_date, time: r.transaction_time || '', account: `${r.account_type || 'Compte'} ${shortAcct(r.account_number)}`.trim(), amount, pending: /pending|attente/i.test(r.status), raw: [type, sub].filter(Boolean).join(' · ') };
-    if (/internal transfer|transfert interne/i.test(type)) {
+    if (/internal transfer|transfert interne/i.test(type) && !paired(r, amount)) {
+      // Vers ou depuis le compte Crypto : compte vraiment dans les dépenses ou les revenus
+      Object.assign(t, amount < 0
+        ? { kind: 'depense', merchant: 'Envoyé vers Crypto', cat: 'crypto' }
+        : { kind: 'revenu', merchant: 'Revenu de Crypto', cat: 'crypto-in' });
+      t.key = 'crypto';
+    } else if (/internal transfer|transfert interne/i.test(type)) {
       Object.assign(t, { kind: 'transfert', merchant: amount < 0 ? 'Vers un autre compte' : 'D’un autre compte', cat: 'transfert' });
     } else if (/^deposit|dépôt|depot/i.test(type)) {
       const who = r.payee || 'Dépôt';
